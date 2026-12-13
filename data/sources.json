@@ -1,0 +1,28 @@
+{
+  "pinnedAt": "2026-12-13",
+  "nationalCensusPopulation2021": 29164578,
+  "officialCensusMotherTonguesCount": 124,
+  "files": {
+    "censusAdmin0": {
+      "path": "data/raw/census-admin0.csv",
+      "url": "https://data.humdata.org/dataset/1ca00643-a394-462a-9e19-c5d4ad5247a0/resource/b987f2cb-f371-4b4f-822c-e04962cfe2a2/download/clearglobal_language_use_npl_admin0.csv",
+      "sha256": "f755d57934b886c57efc3a01ebeca82d3dd03ea8922513e7aca6c0417446487e",
+      "license": "CC BY-SA",
+      "attribution": "CLEAR Global / HDX (Nepal National Population and Housing Census 2021)"
+    },
+    "censusAdmin2": {
+      "path": "data/raw/census-admin2.csv",
+      "url": "https://data.humdata.org/dataset/1ca00643-a394-462a-9e19-c5d4ad5247a0/resource/11bb1ddb-6171-417c-b351-afbc0bcb0463/download/clearglobal_language_use_npl_admin2.csv",
+      "sha256": "7c99a1773acb0b6fc75fa9eabc8dd66a54859eb98aea6a4896b6c2be79a9578d",
+      "license": "CC BY-SA",
+      "attribution": "CLEAR Global / HDX (Nepal National Population and Housing Census 2021)"
+    },
+    "districtsChuche": {
+      "path": "data/raw/districts-chuche.geojson",
+      "url": "https://raw.githubusercontent.com/l3lackcurtains/nepali-geo-pro-max/main/scripts/source-districts-chuche.geojson",
+      "sha256": "973b70d6ad13fa0927eeae9bbb758667fcef875c514870dde334c539327b07c4",
+      "license": "MIT (repo); Nepal Survey Department boundary",
+      "attribution": "l3lackcurtains/nepali-geo-pro-max (Chuche 77-district GeoJSON)"
+    }
+  }
+}
