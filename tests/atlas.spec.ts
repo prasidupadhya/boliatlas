@@ -175,4 +175,21 @@ test("mother tongues precede verified voices, models popup opens in place, and s
   await checkWidth(page);
   await page.keyboard.press("Escape");
   await expect(modelsDialog).toHaveCount(0);
+
+  // 5. Verified voices shows max 6 cards per page; right arrow reveals next 6 and unlocks left arrow
+  await expect(page.locator("section.voices .pager-btn")).toHaveCount(0);
+  await page.getByRole("button", { name: "Global Open" }).click();
+  await page.locator("section.voices").scrollIntoViewIfNeeded();
+  await expect(page.locator("section.voices .pager-prev")).toHaveCount(0);
+  await expect(page.locator("section.voices .pager-next")).toBeVisible();
+  await expect(page.locator("section.voices .voices-range")).toHaveText("1–6 of 14");
+  await page.locator("section.voices .pager-next").click();
+  await expect(page.locator("section.voices .pager-prev")).toBeVisible();
+  await expect(page.locator("section.voices .voices-range")).toHaveText("7–12 of 14");
+  await page.locator("section.voices .pager-next").click();
+  await expect(page.locator("section.voices .pager-next")).toHaveCount(0);
+  await expect(page.locator("section.voices .voices-range")).toHaveText("13–14 of 14");
+  await page.locator("section.voices .pager-prev").click();
+  await expect(page.locator("section.voices .voices-range")).toHaveText("7–12 of 14");
+  await checkWidth(page);
 });

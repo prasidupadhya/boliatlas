@@ -1042,6 +1042,8 @@ function ModelList(props: { models: readonly VoiceModelEntry[]; player: Player }
 
 /* ───────────── Voice ecosystem strip ───────────── */
 
+const VOICES_PER_PAGE = 6;
+
 function VoiceStrip(props: {
   voiced: readonly LanguageMeta[];
   models: readonly VoiceModelEntry[];
@@ -1050,11 +1052,23 @@ function VoiceStrip(props: {
 }): JSX.Element {
   const { voiced, player } = props;
   const [modalLangId, setModalLangId] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
   const lastModalLangRef = useRef<string | null>(null);
   if (modalLangId !== null) lastModalLangRef.current = modalLangId;
   const modalAnim = useAnimatedOpen(modalLangId !== null, 190);
 
-  const entries = voiced.map((lang) => ({ lang, status: getLanguageCoverageStatus(props.models, lang.id, props.filter) }));
+  const entries = voiced
+    .map((lang) => ({ lang, status: getLanguageCoverageStatus(props.models, lang.id, props.filter) }))
+    .filter((entry) => entry.status.kind !== "silent");
+  const pages: (readonly (typeof entries)[number][])[] = [];
+  for (let i = 0; i < entries.length; i += VOICES_PER_PAGE) {
+    pages.push(entries.slice(i, i + VOICES_PER_PAGE));
+  }
+  const totalPages = Math.max(1, pages.length);
+  const safePage = Math.min(page, totalPages - 1);
+  const rangeStart = entries.length === 0 ? 0 : safePage * VOICES_PER_PAGE + 1;
+  const rangeEnd = Math.min(entries.length, (safePage + 1) * VOICES_PER_PAGE);
+
   const playingModel = props.models.find((m) => m.id === player.audio.clipId) ?? null;
   const stageModelRef = useRef<VoiceModelEntry | null>(null);
   const isStageActive =
@@ -1094,9 +1108,38 @@ function VoiceStrip(props: {
             {props.filter === "nepal_lab" ? "Nepali labs" : "Nepali labs · Global open"}
           </p>
           <h2 id="voices-title">Verified voices</h2>
-          <p class="voices-note num">
-            {voiced.length} mother tongues, spoken by {formatPct(totalShare)} of Nepal, have a verified AI voice.
-          </p>
+          <div class="voices-head-end">
+            <p class="voices-note num">
+              {voiced.length} mother tongues, spoken by {formatPct(totalShare)} of Nepal, have a verified AI voice.
+            </p>
+            {totalPages > 1 && (
+              <div class="voices-pager" role="group" aria-label="Browse verified voices">
+                {safePage > 0 && (
+                  <button
+                    type="button"
+                    class="pager-btn pager-prev"
+                    aria-label="Previous 6 voices"
+                    onClick={() => setPage((p) => Math.max(0, p - 1))}
+                  >
+                    <ArrowLeftIcon />
+                  </button>
+                )}
+                <span class="voices-range num">
+                  {rangeStart}–{rangeEnd} of {entries.length}
+                </span>
+                {safePage < totalPages - 1 && (
+                  <button
+                    type="button"
+                    class="pager-btn pager-next"
+                    aria-label="Next 6 voices"
+                    onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                  >
+                    <ArrowRightIcon />
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         <div class={isStageActive ? "voice-stage is-open" : "voice-stage"} aria-live="polite">
@@ -1163,71 +1206,82 @@ function VoiceStrip(props: {
           </div>
         </div>
 
-        <ul class="voice-grid">
-          {entries.map(({ lang, status }) => {
-            if (status.kind === "silent") return null;
-            const lead = status.kind === "playable" ? status.playableModels[0] : status.models[0];
-            if (lead === undefined) return null;
-            const name = splitName(lang);
-            const labs = [...new Set(status.models.map((m) => m.lab))];
-            const isOpen = modalLangId === lang.id;
-            const open = status.models.some((m) => m.availability === "open_source" || m.availability === "open_weight");
-            const cleared = status.kind === "playable";
-            const isCardActive =
-              playingModel !== null &&
-              player.audio.state !== "idle" &&
-              playingModel.censusLanguageIds.includes(lang.id);
-            const isCardRunning = isCardActive && (player.audio.state === "playing" || player.audio.state === "loading");
-            const cls = [
-              "voice",
-              isOpen ? "is-open" : "",
-              isCardActive ? "is-playing" : "",
-            ]
-              .filter(Boolean)
-              .join(" ");
-            return (
-              <li key={lang.id} class={cls}>
-                <div class="voice-top">
-                  <span class="voice-native">{nativeOf(lang)}</span>
-                  {isCardActive && (
-                    <span class="voice-live">
-                      <Equalizer active={isCardRunning} />
-                      <span>{isCardRunning ? "Playing" : "Paused"}</span>
-                    </span>
-                  )}
-                </div>
-                <h3 class="voice-name">{name.main}</h3>
-                <p class="voice-meta">
-                  <span class="num">{lang.nationalProportion < 0.001 ? "<0.1%" : formatPct(lang.nationalProportion)}</span> of
-                  Nepal · {cleared ? creditLine(lead) : labs.join(", ")}
-                </p>
-                <p class="voice-tags">
-                  Verified{open ? " · Open weights" : ""}
-                  {cleared ? "" : " · Audio pending"}
-                </p>
-                <div class="voice-action">
-                  {cleared ? (
-                    <ClipPlayer model={lead} player={player} />
-                  ) : (
-                    <ModelLink model={lead} />
-                  )}
-                  {status.models.length > 1 && (
-                    <button
-                      type="button"
-                      class="voice-all"
-                      aria-haspopup="dialog"
-                      aria-expanded={isOpen}
-                      onClick={() => setModalLangId(lang.id)}
-                    >
-                      All {status.models.length} models
-                      <ArrowRightIcon />
-                    </button>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <div class="voice-viewport">
+          <div class="voice-track" style={{ "--page": safePage }}>
+            {pages.map((group, pageIdx) => (
+              <ul key={pageIdx} class="voice-grid" aria-hidden={pageIdx !== safePage}>
+                {group.map(({ lang, status }) => {
+                  if (status.kind === "silent") return null;
+                  const lead = status.kind === "playable" ? status.playableModels[0] : status.models[0];
+                  if (lead === undefined) return null;
+                  const name = splitName(lang);
+                  const labs = [...new Set(status.models.map((m) => m.lab))];
+                  const isOpen = modalLangId === lang.id;
+                  const open = status.models.some(
+                    (m) => m.availability === "open_source" || m.availability === "open_weight",
+                  );
+                  const cleared = status.kind === "playable";
+                  const isCardActive =
+                    playingModel !== null &&
+                    player.audio.state !== "idle" &&
+                    playingModel.censusLanguageIds.includes(lang.id);
+                  const isCardRunning =
+                    isCardActive && (player.audio.state === "playing" || player.audio.state === "loading");
+                  const cls = [
+                    "voice",
+                    isOpen ? "is-open" : "",
+                    isCardActive ? "is-playing" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ");
+                  return (
+                    <li key={lang.id} class={cls}>
+                      <div class="voice-top">
+                        <span class="voice-native">{nativeOf(lang)}</span>
+                        {isCardActive && (
+                          <span class="voice-live">
+                            <Equalizer active={isCardRunning} />
+                            <span>{isCardRunning ? "Playing" : "Paused"}</span>
+                          </span>
+                        )}
+                      </div>
+                      <h3 class="voice-name">{name.main}</h3>
+                      <p class="voice-meta">
+                        <span class="num">
+                          {lang.nationalProportion < 0.001 ? "<0.1%" : formatPct(lang.nationalProportion)}
+                        </span>{" "}
+                        of Nepal · {cleared ? creditLine(lead) : labs.join(", ")}
+                      </p>
+                      <p class="voice-tags">
+                        Verified{open ? " · Open weights" : ""}
+                        {cleared ? "" : " · Audio pending"}
+                      </p>
+                      <div class="voice-action">
+                        {cleared ? (
+                          <ClipPlayer model={lead} player={player} />
+                        ) : (
+                          <ModelLink model={lead} />
+                        )}
+                        {status.models.length > 1 && (
+                          <button
+                            type="button"
+                            class="voice-all"
+                            aria-haspopup="dialog"
+                            aria-expanded={isOpen}
+                            onClick={() => setModalLangId(lang.id)}
+                          >
+                            All {status.models.length} models
+                            <ArrowRightIcon />
+                          </button>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            ))}
+          </div>
+        </div>
       </div>
 
       {modalAnim.mounted && openEntry !== undefined && (
