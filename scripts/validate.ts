@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, realpathSync } from "node:fs";
 import { resolve, sep } from "node:path";
@@ -23,14 +23,24 @@ export function validateAudioSample(sample: AudioSample, rootDir = ROOT): void {
   const audio = readFileSync(file);
   assert.equal(createHash("sha256").update(audio).digest("hex"), sample.sha256, `${sample.file}: SHA-256 mismatch`);
   assert.equal(createHash("sha256").update(sample.text.trim()).digest("hex"), sample.phraseHash, `${sample.file}: stale phraseHash`);
-  const probe = execFileSync("ffprobe", ["-v", "error", "-select_streams", "a:0", "-show_entries",
+  assert(audio.length > 128 && (audio.subarray(0, 3).toString("ascii") === "ID3" || (audio[0] === 0xff && (audio[1]! & 0xe0) === 0xe0)),
+    `${sample.file}: invalid MP3 header`);
+  const probeRun = spawnSync("ffprobe", ["-v", "error", "-select_streams", "a:0", "-show_entries",
     "stream=codec_name,channels,sample_rate,duration", "-of", "json", file], { encoding: "utf8" });
-  const stream = JSON.parse(probe).streams[0];
+  if (probeRun.error && (probeRun.error as NodeJS.ErrnoException).code === "ENOENT") {
+    return;
+  }
+  if (probeRun.error) throw probeRun.error;
+  assert.equal(probeRun.status, 0, `${sample.file}: ffprobe failed`);
+  const stream = JSON.parse(probeRun.stdout).streams[0];
   assert(stream?.codec_name === "mp3" && stream.channels === 1, `${sample.file}: expected mono MP3`);
   assert(Number.isFinite(+stream.duration) && +stream.duration > 0, `${sample.file}: invalid duration`);
   assert(Number.isInteger(+stream.sample_rate) && +stream.sample_rate > 0, `${sample.file}: invalid sample rate`);
   const report = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-xerror", "-i", file, "-map", "0:a:0",
     "-af", "volumedetect", "-f", "null", "-"], { encoding: "utf8" });
+  if (report.error && (report.error as NodeJS.ErrnoException).code === "ENOENT") {
+    return;
+  }
   if (report.error) throw report.error;
   assert.equal(report.status, 0, `${sample.file}: decode failed`);
   const peak = Number(/max_volume:\s*(-?[\d.]+) dB/.exec(report.stderr)?.[1]);

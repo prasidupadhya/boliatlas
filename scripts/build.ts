@@ -14,7 +14,8 @@ import { scanForSecrets, validateAll } from "./validate.js";
 
 const root = resolve(import.meta.dirname, "..");
 const dist = resolve(root, "dist");
-const site = new URL(process.env.SITE_URL ?? "https://boliatlas.pages.dev");
+const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim() || process.env.VERCEL_URL?.trim();
+const site = new URL(process.env.SITE_URL?.trim() || (vercelHost ? `https://${vercelHost}` : "https://boliatlas.pages.dev"));
 assert(["https:", "http:"].includes(site.protocol), "Expected HTTP(S) SITE_URL");
 const siteUrl = site.origin;
 const token = process.env.CF_WEB_ANALYTICS_TOKEN?.trim();
