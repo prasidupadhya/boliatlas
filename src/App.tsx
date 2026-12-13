@@ -30,7 +30,7 @@ export interface AppProps {
   siteUrl: string;
 }
 
-const REPO_URL = "https://github.com/boliatlas/boliatlas";
+const REPO_URL = "https://github.com/prasidupadhya/boliatlas";
 const MODELS_FILE_URL = `${REPO_URL}/blob/main/data/models.json`;
 const COLLAPSED_ROWS = 12;
 const COVERAGE_CLASSES = 10;
