@@ -2102,6 +2102,40 @@ main:focus {
   letter-spacing: -0.02em;
   line-height: 1.1;
 }
+.scroll-top {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 40;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--white);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px) scale(0.92);
+  transition:
+    opacity 220ms var(--ease),
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms var(--ease);
+}
+.scroll-top.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+.scroll-top:hover {
+  background: #2a2a28;
+  transform: translateY(-2px) scale(1.03);
+}
+.scroll-top:active {
+  transform: translateY(0) scale(0.96);
+}
 .sources-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2324,6 +2358,12 @@ main:focus {
   }
   .sources-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .scroll-top {
+    right: 16px;
+    bottom: 16px;
+    width: 40px;
+    height: 40px;
   }
 }
 

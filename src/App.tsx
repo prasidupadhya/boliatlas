@@ -217,6 +217,11 @@ const ArrowLeftIcon = (): JSX.Element => (
     <path d="M13 8H3M7 4 3 8l4 4" />
   </Icon>
 );
+const ArrowUpIcon = (): JSX.Element => (
+  <Icon size={15}>
+    <path d="M8 13V3M4 7l4-4 4 4" />
+  </Icon>
+);
 const ChevronIcon = (): JSX.Element => (
   <Icon size={14}>
     <path class="chevron" d="m4 6 4 4 4-4" />
@@ -277,6 +282,7 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
   const [audio, setAudio] = useState<AudioSnapshot>(IDLE_AUDIO);
   const [filterInfoOpen, setFilterInfoOpen] = useState(false);
   const [contributeLang, setContributeLang] = useState<LanguageMeta | null>(null);
+  const [showScrollTop, setShowScrollTop] = useState(false);
   const lastContributeRef = useRef<LanguageMeta | null>(null);
   if (contributeLang !== null) lastContributeRef.current = contributeLang;
   const filterPopoverAnim = useAnimatedOpen(filterInfoOpen, 170);
@@ -284,6 +290,7 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
   const tooltipRef = useRef<HTMLDivElement>(null);
   const mapWrapRef = useRef<HTMLDivElement>(null);
   const filterWrapRef = useRef<HTMLDivElement>(null);
+  const sourcesRef = useRef<HTMLElement>(null);
   const controllerRef = useRef<AudioController | null>(null);
 
   const languages = useMemo(() => buildLanguageLookup(atlas.languages), [atlas]);
@@ -328,6 +335,24 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
 
   useEffect(() => () => controllerRef.current?.stop(), []);
 
+  useEffect(() => {
+    const el = sourcesRef.current;
+    if (el === null || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setShowScrollTop(Boolean(entry?.isIntersecting));
+    }, { threshold: 0.05 });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  function scrollToTop(): void {
+    select(null);
+    if (typeof window !== "undefined") {
+      const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+    }
+  }
+
   useIsomorphicLayoutEffect(() => {
     if (!filterInfoOpen) return;
     const onKey = (e: KeyboardEvent): void => {
@@ -347,11 +372,12 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
   }, [filterInfoOpen]);
 
   function select(next: string | null): void {
-    if (next === slug) return;
-    setSlug(next);
+    const path = next === null ? "/" : `/${next}`;
+    if (next !== slug) setSlug(next);
     if (typeof window !== "undefined") {
-      const path = next === null ? "/" : `/${next}`;
-      if (window.location.pathname !== path) window.history.pushState(null, "", path);
+      if (window.location.pathname !== path || window.location.hash !== "") {
+        window.history.pushState(null, "", path);
+      }
     }
   }
 
@@ -409,7 +435,7 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
   const goHome = (e: MouseEvent): void => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
-    select(null);
+    scrollToTop();
   };
 
   const topSilentNational = useMemo(
@@ -778,7 +804,7 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
         </section>
       </main>
 
-      <footer id="sources" class="sources">
+      <footer id="sources" class="sources" ref={sourcesRef}>
         <div class="shell">
           <h2>Sources &amp; Method</h2>
           <div class="sources-grid">
@@ -831,6 +857,16 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
           </p>
         </div>
       </footer>
+      <button
+        type="button"
+        class={showScrollTop ? "scroll-top is-visible" : "scroll-top"}
+        aria-label="Scroll back to top"
+        tabIndex={showScrollTop ? 0 : -1}
+        aria-hidden={!showScrollTop}
+        onClick={scrollToTop}
+      >
+        <ArrowUpIcon />
+      </button>
       {contributeAnim.mounted && lastContributeRef.current !== null && (
         <ContributeModal
           key={lastContributeRef.current.id}
