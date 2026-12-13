@@ -1,0 +1,38 @@
+BoliAtlas Third-Party Notices & Separate Licenses
+=================================================
+
+The MIT License in LICENSE applies strictly to original application code in
+src/, scripts/, and tests/. Third-party data, boundaries, fonts, and audio
+clips retain their respective licenses:
+
+1. Nepal Language Statistics (data/raw/census-admin0.csv, data/raw/census-admin2.csv)
+   Source: CLEAR Global / Humanitarian Data Exchange (HDX), "Nepal: Languages",
+   derived from the Nepal National Population and Housing Census 2021 (NSO).
+   URL: https://data.humdata.org/dataset/nepal-languages
+   License: Creative Commons Attribution-ShareAlike (CC BY-SA).
+   Derived census JSON bundles retain CC BY-SA attribution and share-alike terms.
+
+2. Nepal 77-District Boundaries (data/raw/districts-chuche.geojson)
+   Source: l3lackcurtains/nepali-geo-pro-max (scripts/source-districts-chuche.geojson)
+   URL: https://github.com/l3lackcurtains/nepali-geo-pro-max
+   Repository License: MIT. Underlying official Nepal 77-district political
+   boundaries derived from Government of Nepal Survey Department reference data.
+
+3. Speech Models & Showcase Audio Samples
+   - Sakhiya Nepali TTS (Nikit Hamal): https://github.com/NikitHamal/Sakhiya
+     License: Sakhiya Model License v1.0 (LICENSE-MODELS.md) — permits publishing
+     generated audio with "Voice by Sakhiya" attribution and repository link.
+   - Ampixa Labs (Bantawa, Dhimal, Gurung, Limbu, Newa, Nepali TTS):
+     https://huggingface.co/ampixa | Hosted on Tarka (https://tarkahq.com/ai-for-nepal/).
+     Indigenous weights are CC BY-NC-ND 4.0 and are NOT redistributed here.
+     Audio clips are published only with explicit written clearance.
+   - Naamche Labs (Swar): https://huggingface.co/Aarjan/swar (CC BY-SA 4.0).
+   - HimalayaAI (Himalaya TTS 115M): https://huggingface.co/himalaya-ai/himalaya-tts-115m
+     (Himalaya Research-Only — linked out, not redistributed without permission).
+   - AI4Bharat Indic Parler-TTS: https://huggingface.co/ai4bharat/indic-parler-tts (Apache-2.0).
+   - Meta MMS-TTS: https://huggingface.co/facebook (CC BY-NC 4.0).
+
+4. Self-Hosted Fonts (public/fonts/)
+   - Source Serif 4 (Adobe) — SIL Open Font License 1.1
+   - Mukta (Ek Type) — SIL Open Font License 1.1
+   - Noto Sans Limbu & Noto Sans Newa (Google Noto) — SIL Open Font License 1.1
