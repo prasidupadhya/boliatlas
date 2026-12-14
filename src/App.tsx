@@ -194,7 +194,6 @@ function Dot(props: { modality: ModelModality; off?: boolean }): JSX.Element {
   return <i class={`dot dot-${props.modality}${props.off ? " is-off" : ""}`} aria-hidden="true" />;
 }
 
-const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 
 function titleCase(s: string): string {
   return s.toLowerCase().replace(/(^|[\s-])\p{L}/gu, (m) => m.toUpperCase());
@@ -382,8 +381,7 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
   const tts = scopeCoverage?.ttsProportion ?? national.tts.proportion;
   const stt = scopeCoverage?.sttProportion ?? national.stt.proportion;
   const either = scopeCoverage?.eitherProportion ?? national.eitherProportion;
-  const focus = mapMode === "stt" ? stt : tts;
-  const nationalFocus = mapMode === "stt" ? national.stt.proportion : national.tts.proportion;
+  const headlineShare = mapMode === "both" ? either : mapMode === "tts" ? tts : stt;
 
   // Browser back/forward keeps the selection in step with the URL.
   useEffect(() => {
@@ -489,7 +487,6 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
   const hoveredSilent = hoveredCoverage === null ? null : modeSilent(hoveredCoverage, mapMode);
   const hoverGeo = hoverSlug === null || hoverSlug === slug ? null : geoBySlug.get(hoverSlug) ?? null;
   const selectedGeo = slug === null ? null : geoBySlug.get(slug) ?? null;
-  const who = filter === "nepal_lab" ? "Nepali-lab AI" : "open AI";
   const scopeName = district === null ? "Nepal" : district.name;
   const districtLangs = scopedRows.filter((r) => r.lang.id !== "Unknown");
   const ttsCount = districtLangs.filter((r) => ttsCovered.has(r.lang.id)).length;
@@ -608,96 +605,81 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
       </header>
 
       <main id="main" tabIndex={-1}>
-        {/* Hero: the claim, three quiet figures, one clip */}
-        <section class="hero shell" aria-labelledby="hero-title">
-          <div class="hero-text">
+        {/* Hero: one calm figure, an aligned three-column ledger, one clip */}
+        <section class="hero shell" aria-labelledby="hero-title" data-mode={mapMode}>
+          <div class="hero-top">
             <h1 id="hero-title" class="claim" data-mode={mapMode}>
-              {MODALITIES.map((m) => (
-                <span key={m} class={`fig fig-${m}`} hidden={mapMode !== "both" && mapMode !== m}>
-                  <span class="fig-label">
-                    <Dot modality={m} />
-                    {m.toUpperCase()}
-                  </span>
-                  <CountUp class="headline-pct" to={(m === "tts" ? tts : stt) * 100} decimals={1} suffix="%" />
-                </span>
-              ))}
+              <CountUp class="headline-pct" to={headlineShare * 100} decimals={1} suffix="%" />
               <span class="claim-rest">
-                of {scopeName} has a mother tongue {who} can{" "}
-                {mapMode === "both" ? (
-                  <>
-                    <b class="t-tts">speak</b> and <b class="t-stt">hear</b>
-                  </>
-                ) : mapMode === "tts" ? (
-                  <>
-                    <b class="t-tts">speak</b> — Text to Speech
-                  </>
-                ) : (
-                  <>
-                    <b class="t-stt">hear</b> — Speech Recognition
-                  </>
-                )}
+                of {scopeName} has a mother tongue with {filter === "nepal_lab" ? "Nepali-lab" : "open"}{" "}
+                {mapMode === "both" ? "speech AI" : mapMode === "tts" ? "text-to-speech" : "speech recognition"}
               </span>
             </h1>
-            <ul class="metrics num">
-              {mapMode === "both" ? (
-                <>
-                  <li>
-                    TTS · <strong>{district === null ? national.tts.coveredLanguageCount : ttsCount}</strong> of{" "}
-                    {langTotal} languages
-                  </li>
-                  <li>
-                    STT · <strong>{district === null ? national.stt.coveredLanguageCount : sttCount}</strong> of{" "}
-                    {langTotal} languages
-                  </li>
-                  <li>
-                    <strong>
-                      <CountUp to={(1 - either) * 100} decimals={1} suffix="%" />
-                    </strong>{" "}
-                    silent in both
-                  </li>
-                </>
-              ) : (
-                <>
-                  {district === null ? (
-                    <li>
-                      <strong>{compact.format(focus * atlas.nationalCensusPopulation2021)}</strong> of{" "}
-                      {compact.format(atlas.nationalCensusPopulation2021)} speakers
-                    </li>
-                  ) : (
-                    <li>
-                      <strong>{signedPts(focus - nationalFocus)}</strong> vs Nepal
-                    </li>
-                  )}
-                  <li>
-                    <strong>
-                      <CountUp
-                        to={
-                          district === null
-                            ? national[mapMode].coveredLanguageCount
-                            : mapMode === "tts"
-                              ? ttsCount
-                              : sttCount
-                        }
-                      />
-                    </strong>{" "}
-                    of {langTotal} languages
-                  </li>
-                  <li>
-                    <strong>
-                      <CountUp to={(1 - focus) * 100} decimals={1} suffix="%" />
-                    </strong>{" "}
-                    silent
-                  </li>
-                </>
-              )}
-            </ul>
-            <p class="filter-note">
-              {filter === "nepal_lab"
-                ? "Nepali Labs: TTS by Sakhiya, Ampixa, Naamche & HimalayaAI · STT by Shrota, Ampixa, KU ILPRL, AI Lab & more."
-                : "Global Open: Nepali Labs plus Meta MMS, AI4Bharat, Bodhan AI, OpenAI Whisper & ARTPARK-IISc open checkpoints."}
-            </p>
+            {lead !== null && <HeroListen model={lead.model} label={shortName(lead.lang, lead.lang.id)} player={player} />}
           </div>
-          {lead !== null && <HeroListen model={lead.model} label={shortName(lead.lang, lead.lang.id)} player={player} />}
+          <div class="hero-stats num" role="group" aria-label="Coverage breakdown">
+            <button
+              type="button"
+              class={`hero-stat hero-stat-tts${mapMode === "stt" ? " is-dim" : ""}${mapMode === "tts" ? " is-focus" : ""}`}
+              aria-pressed={mapMode === "tts"}
+              onClick={() => setMapMode(mapMode === "tts" ? "both" : "tts")}
+            >
+              <span class="hero-stat-label">
+                <Dot modality="tts" />
+                Text to Speech
+              </span>
+              <span class="hero-stat-row">
+                <strong class="hero-stat-val">
+                  <CountUp to={tts * 100} decimals={1} suffix="%" />
+                </strong>
+                <span class="hero-stat-meta">
+                  {district === null
+                    ? `${national.tts.coveredLanguageCount} of ${langTotal} languages`
+                    : `${signedPts(tts - national.tts.proportion)} vs Nepal`}
+                </span>
+              </span>
+            </button>
+            <button
+              type="button"
+              class={`hero-stat hero-stat-stt${mapMode === "tts" ? " is-dim" : ""}${mapMode === "stt" ? " is-focus" : ""}`}
+              aria-pressed={mapMode === "stt"}
+              onClick={() => setMapMode(mapMode === "stt" ? "both" : "stt")}
+            >
+              <span class="hero-stat-label">
+                <Dot modality="stt" />
+                Speech Recognition
+              </span>
+              <span class="hero-stat-row">
+                <strong class="hero-stat-val">
+                  <CountUp to={stt * 100} decimals={1} suffix="%" />
+                </strong>
+                <span class="hero-stat-meta">
+                  {district === null
+                    ? `${national.stt.coveredLanguageCount} of ${langTotal} languages`
+                    : `${signedPts(stt - national.stt.proportion)} vs Nepal`}
+                </span>
+              </span>
+            </button>
+            <div class="hero-stat hero-stat-silent">
+              <span class="hero-stat-label">
+                <span class="dot is-off" aria-hidden="true" />
+                Silent
+              </span>
+              <span class="hero-stat-row">
+                <strong class="hero-stat-val">
+                  <CountUp to={(1 - headlineShare) * 100} decimals={1} suffix="%" />
+                </strong>
+                <span class="hero-stat-meta">
+                  {mapMode === "both" ? "no speech model" : mapMode === "tts" ? "no TTS voice" : "no STT model"}
+                </span>
+              </span>
+            </div>
+          </div>
+          <p class="filter-note">
+            {filter === "nepal_lab"
+              ? "Nepali Labs: Sakhiya, Shrota, Ampixa, Naamche, HimalayaAI, KU ILPRL, AI Lab & more."
+              : "Global Open: Nepali Labs plus Meta MMS, AI4Bharat, Bodhan AI, OpenAI Whisper & ARTPARK-IISc."}
+          </p>
         </section>
 
         {/* The atlas: same canvas, hairlines only */}

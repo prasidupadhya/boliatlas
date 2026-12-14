@@ -78,12 +78,12 @@ for (const district of [null, ...atlas.districts]) {
   titles.add(title);
   images.add(image);
   const markup = render(h(App, { atlas, map, initialDistrictSlug: slug, siteUrl }));
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#F4F2EC">
 <title>${title}</title><meta name="description" content="${description}"><link rel="canonical" href="${canonical}">
 <meta property="og:type" content="website"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}">
 <meta property="og:url" content="${canonical}"><meta property="og:image" content="${image}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${description}"><meta name="twitter:image" content="${image}">
-<link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/assets/${basename(style.path)}"><script type="module" src="/assets/${basename(script.path)}"></script>${beacon}</head>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/assets/${basename(style.path)}"><script type="module" src="/assets/${basename(script.path)}"></script>${beacon}</head>
 <body><div id="app" data-district-slug="${slug ?? ""}" data-site-url="${siteUrl}">${markup}</div></body></html>`;
   const directory = resolve(dist, slug ?? "");
   mkdirSync(directory, { recursive: true });

@@ -25,7 +25,7 @@ async function checkDistrict(page: Page, name: string, share: string) {
   await expect(page).toHaveURL(`/${slug}`);
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   await expect(page.locator("select")).toHaveValue(slug);
-  await expect(page.locator(".fig-tts .headline-pct")).toHaveText(share);
+  await expect(page.locator(".hero-stat-tts .hero-stat-val")).toHaveText(share);
   await expect(page.locator(`path[data-district-slug="${slug}"]`)).toHaveAttribute("aria-pressed", "true");
   await checkWidth(page);
 }
@@ -37,11 +37,12 @@ async function checkWidth(page: Page) {
 
 test("national map loads without overflow or unsolicited audio", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator(".fig-tts .headline-pct")).toHaveText("51.0%");
-  await expect(page.locator(".fig-stt .headline-pct")).toHaveText("47.8%");
-  await expect(page.locator(".metrics")).toContainText("TTS · 8 of 124 languages");
-  await expect(page.locator(".metrics")).toContainText("STT · 3 of 124 languages");
-  await expect(page.locator(".metrics")).toContainText("49.0% silent in both");
+  await expect(page.locator(".headline-pct")).toHaveText("51.0%");
+  await expect(page.locator(".hero-stat-tts .hero-stat-val")).toHaveText("51.0%");
+  await expect(page.locator(".hero-stat-stt .hero-stat-val")).toHaveText("47.8%");
+  await expect(page.locator(".hero-stat-silent .hero-stat-val")).toHaveText("49.0%");
+  await expect(page.locator(".hero-stat-tts")).toContainText("8 of 124 languages");
+  await expect(page.locator(".hero-stat-stt")).toContainText("3 of 124 languages");
   await expect(page.locator("svg path[data-district-slug]")).toHaveCount(77);
   await checkWidth(page);
   const village = page.locator('canvas[data-village-backdrop="true"]');
@@ -107,13 +108,14 @@ test("deep link includes server markup and survives history navigation", async (
 
 test("global open models increase national coverage", async ({ page }) => {
   await page.goto("/");
-  const headline = page.locator(".fig-tts .headline-pct");
+  const ttsStat = page.locator(".hero-stat-tts .hero-stat-val");
   await page.getByRole("button", { name: "Global Open" }).click();
-  await expect(headline).toHaveText("85.0%");
-  await expect(page.locator(".fig-stt .headline-pct")).toHaveText("84.2%");
+  await expect(page.locator(".headline-pct")).toHaveText("85.8%");
+  await expect(ttsStat).toHaveText("85.0%");
+  await expect(page.locator(".hero-stat-stt .hero-stat-val")).toHaveText("84.2%");
   await expect(page.locator('a[href="https://huggingface.co/facebook/mms-tts-taj"]').first()).toBeVisible();
   await page.getByRole("button", { name: "Nepali Labs" }).click();
-  await expect(headline).toHaveText("51.0%");
+  await expect(ttsStat).toHaveText("51.0%");
 });
 
 test("Enter selects a focused district", async ({ page }) => {
@@ -200,6 +202,16 @@ test("mother tongues precede verified voices, models popup opens in place, and s
   await tts.locator(".pager-next").click();
   await expect(tts.locator(".pager-prev")).toBeVisible();
   await expect(tts.locator(".voices-range")).toHaveText("7–12 of 24");
+  await tts.locator(".pager-next").click();
+  await expect(tts.locator(".voices-range")).toHaveText("13–18 of 24");
+  await page.waitForTimeout(240);
+  const prevXMid = Math.round((await tts.locator(".pager-prev").boundingBox())!.x);
+  await tts.locator(".pager-next").click();
+  await expect(tts.locator(".voices-range")).toHaveText("19–24 of 24");
+  await expect(tts.locator(".pager-next")).toHaveCount(0);
+  expect(Math.round((await tts.locator(".pager-prev").boundingBox())!.x)).toBe(prevXMid);
+  await tts.locator(".pager-prev").click();
+  await tts.locator(".pager-prev").click();
   await tts.locator(".pager-prev").click();
   await expect(tts.locator(".voices-range")).toHaveText("1–6 of 24");
   await expect(tts.locator(".pager-prev")).toHaveCount(0);
@@ -230,14 +242,14 @@ test("map modality switcher recolors districts and legend", async ({ page }) => 
   await expect(page.locator(".legend-both")).toHaveCount(0);
   await expect(page.locator(".legend-ramp .chip")).toHaveCount(10);
   await expect(page.locator(".legend-ramp .chip").last()).toHaveCSS("background-color", "rgb(200, 16, 46)");
-  await expect(page.locator(".fig-stt")).toBeHidden();
-  await expect(page.locator(".fig-tts .headline-pct")).toHaveText("51.0%");
+  await expect(page.locator(".headline-pct")).toHaveText("51.0%");
+  await expect(page.locator(".hero-stat-tts")).toHaveAttribute("aria-pressed", "true");
   expect((await page.locator(".map-foot").boundingBox())!.height).toBe(legendHeight);
 
   await modes.getByRole("button", { name: "STT" }).click();
   await expect(page.locator(".legend-ramp .chip").last()).toHaveCSS("background-color", "rgb(0, 56, 147)");
-  await expect(page.locator(".fig-tts")).toBeHidden();
-  await expect(page.locator(".fig-stt .headline-pct")).toHaveText("47.8%");
+  await expect(page.locator(".headline-pct")).toHaveText("47.8%");
+  await expect(page.locator(".hero-stat-stt")).toHaveAttribute("aria-pressed", "true");
   await expect.poll(async () => { const [r, , b] = await rgb(page, "panchthar"); return b - r; }).toBeGreaterThan(20);
   expect((await page.locator(".map-foot").boundingBox())!.height).toBe(legendHeight);
 
@@ -248,17 +260,20 @@ test("map modality switcher recolors districts and legend", async ({ page }) => 
   await checkWidth(page);
 });
 
-test("hero keeps its height across modality and filter switches", async ({ page }) => {
+test("hero keeps its height and alignment across modality and filter switches", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
   const hero = page.locator("section.hero");
+  const claim = page.locator(".claim-rest");
   const height = (await hero.boundingBox())!.height;
+  const claimX = (await claim.boundingBox())!.x;
   for (const name of ["TTS", "STT", "Both"]) {
     await page.locator(".mode-switch").getByRole("button", { name }).click();
     for (const filter of ["Global Open", "Nepali Labs"]) {
       await page.getByRole("button", { name: filter }).click();
       await page.waitForTimeout(50);
       expect((await hero.boundingBox())!.height).toBe(height);
+      expect((await claim.boundingBox())!.x).toBe(claimX);
     }
   }
 });
