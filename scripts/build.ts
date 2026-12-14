@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
+import { Resvg } from "@resvg/resvg-js";
 import { build } from "esbuild";
 import { h } from "preact";
 import render from "preact-render-to-string";
@@ -30,6 +32,10 @@ validateAll(atlas, map);
 
 rmSync(dist, { recursive: true, force: true });
 cpSync(resolve(root, "public"), dist, { recursive: true });
+const faviconSvg = readFileSync(resolve(root, "public/favicon.svg"), "utf8");
+const faviconHash = createHash("sha256").update(faviconSvg).digest("hex").slice(0, 8);
+writeFileSync(resolve(dist, "favicon-32.png"), new Resvg(faviconSvg, { fitTo: { mode: "width", value: 32 } }).render().asPng());
+writeFileSync(resolve(dist, "apple-touch-icon.png"), new Resvg(faviconSvg, { fitTo: { mode: "width", value: 180 } }).render().asPng());
 const assets = resolve(dist, "assets");
 const bundle = await build({
   absWorkingDir: root,
@@ -83,7 +89,7 @@ for (const district of [null, ...atlas.districts]) {
 <meta property="og:type" content="website"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}">
 <meta property="og:url" content="${canonical}"><meta property="og:image" content="${image}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${description}"><meta name="twitter:image" content="${image}">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/assets/${basename(style.path)}"><script type="module" src="/assets/${basename(script.path)}"></script>${beacon}</head>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=${faviconHash}"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=${faviconHash}"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=${faviconHash}"><link rel="stylesheet" href="/assets/${basename(style.path)}"><script type="module" src="/assets/${basename(script.path)}"></script>${beacon}</head>
 <body><div id="app" data-district-slug="${slug ?? ""}" data-site-url="${siteUrl}">${markup}</div></body></html>`;
   const directory = resolve(dist, slug ?? "");
   mkdirSync(directory, { recursive: true });
@@ -98,7 +104,7 @@ for (const district of [null, ...atlas.districts]) {
 
 const files = readdirSync(dist, { recursive: true, encoding: "utf8" });
 assert.equal(files.filter(file => file.endsWith(".html")).length, 78);
-assert.equal(files.filter(file => file.endsWith(".png")).length, 78);
+assert.equal(files.filter(file => /^og[/\\].+\.png$/.test(file)).length, 78);
 assert.equal(titles.size, 78);
 assert.equal(images.size, 78);
 scanForSecrets(dist);
