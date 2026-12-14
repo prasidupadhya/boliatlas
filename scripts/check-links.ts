@@ -41,6 +41,7 @@ const urls = new Set<string>();
 for (const m of models) {
   urls.add(m.modelUrl);
   urls.add(m.labUrl);
+  if (m.demoUrl) urls.add(m.demoUrl);
 }
 
 let failures = 0;

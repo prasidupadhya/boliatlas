@@ -198,10 +198,6 @@ const BOTH_KEY = [
 ] as const;
 
 /** Browser-runnable pages (GitHub Pages, hosted utilities, Spaces) read as live demos. */
-function isLiveDemo(model: VoiceModelEntry): boolean {
-  return !/huggingface\.co\/(?!spaces\/)/.test(model.modelUrl);
-}
-
 function Dot(props: { modality: ModelModality; off?: boolean }): JSX.Element {
   return <i class={`dot dot-${props.modality}${props.off ? " is-off" : ""}`} aria-hidden="true" />;
 }
@@ -1127,19 +1123,17 @@ function HeroListen(props: { model: VoiceModelEntry; label: string; player: Play
   );
 }
 
-function isDemoLink(model: VoiceModelEntry): boolean {
-  return (model.modality === "stt" && isLiveDemo(model)) || /ampixa\.com\/playground\//.test(model.modelUrl);
-}
-
 function ModelLink(props: { model: VoiceModelEntry; showPage?: boolean; compactPage?: boolean }): JSX.Element {
   const { model, showPage = false, compactPage = false } = props;
-  const demo = isDemoLink(model);
-  const label = demo ? "Live demo" : "Model page";
-  const hasSeparatePage = showPage && demo && model.labUrl !== model.modelUrl;
+  const demoHref = model.demoUrl;
+  const primaryHref = demoHref ?? model.modelUrl;
+  const label = demoHref !== undefined ? "Live demo" : "Model page";
+  const pageHref = demoHref !== undefined ? (model.modelUrl !== demoHref ? model.modelUrl : model.labUrl) : undefined;
+  const hasSeparatePage = showPage && pageHref !== undefined && pageHref !== primaryHref;
   const primary = (
     <a
       class="model-link"
-      href={model.modelUrl}
+      href={primaryHref}
       rel="noopener"
       target="_blank"
       aria-label={`${model.name} ${label.toLowerCase()} (opens in new tab)`}
@@ -1155,7 +1149,7 @@ function ModelLink(props: { model: VoiceModelEntry; showPage?: boolean; compactP
       {primary}
       <a
         class="model-link is-secondary"
-        href={model.labUrl}
+        href={pageHref}
         rel="noopener"
         target="_blank"
         aria-label={`${model.name} model page on ${model.lab} (opens in new tab)`}

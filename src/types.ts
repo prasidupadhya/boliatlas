@@ -39,6 +39,7 @@ export type VoiceModelEntry = Readonly<{
   lab: string;
   labUrl: string;
   modelUrl: string;
+  demoUrl?: string;
   scope: ModelScope;
   modality: ModelModality;
   availability: ModelAvailability;

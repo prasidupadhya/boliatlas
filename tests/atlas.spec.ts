@@ -299,9 +299,9 @@ test("language rows switch between TTS and STT independently and prefill modalit
   const maithili = page.locator("li.lang", { has: page.getByText("Maithili", { exact: true }) });
   const nepali = page.locator("li.lang", { has: page.getByText("Nepali", { exact: true }) });
   await expect(maithili.locator('a[href="https://ampixa.com/playground/#/nepal37"]')).toHaveText("Live demo");
-  await expect(maithili.locator('a[href="https://huggingface.co/ampixa"]')).toHaveText("Model");
+  await expect(maithili.locator('a[href="https://huggingface.co/ampixa/khatraTTS"]')).toHaveText("Model");
   await expect(hindi).toHaveAttribute("data-tab", "tts");
-  await expect(hindi.getByRole("link", { name: /model page/ })).toBeVisible();
+  await expect(hindi.locator('a[href="https://huggingface.co/ampixa/sanoTTS"]')).toHaveText("Model");
   await hindi.scrollIntoViewIfNeeded();
   const rowBox = () => hindi.evaluate(el => { const r = el.getBoundingClientRect(); return [(el as HTMLElement).offsetTop, r.height]; });
   const before = await rowBox();
@@ -360,10 +360,14 @@ test("dark room presents TTS and STT shelves with a modality-switching models di
   const nepali = stt.locator("li.voice").first();
   await expect(nepali).toContainText("Shrota Tiny v9");
   await expect(nepali.locator('a[href="https://nikithamal.github.io/asr/"]')).toHaveText("Live demo");
+  await expect(nepali.locator('a[href="https://github.com/NikitHamal/asr"]')).toHaveText("Model page");
   await expect(stt.locator("li.voice", { hasText: "Maithili" })).toContainText("Ampixa 37 (ASR)");
   await expect(stt.locator("li.voice", { hasText: "Maithili" }).locator('a[href="https://ampixa.com/playground/#/asr37"]')).toHaveText("Live demo");
   await expect(stt.locator("li.voice", { hasText: "Maithili" }).locator('a[href="https://huggingface.co/ampixa"]')).toHaveText("Model page");
+  const tts = room.locator(".shelf-tts");
+  await expect(tts.locator("li.voice", { hasText: "Maithili" }).locator('a[href="https://huggingface.co/ampixa/khatraTTS"]')).toHaveText("Model page");
   await expect(stt.locator("li.voice", { hasText: "Nepal Bhasa" })).toContainText("Newa & Nepali ASR");
+  await expect(stt.locator("li.voice", { hasText: "Nepal Bhasa" }).locator('a[href="https://huggingface.co/ampixa/nepa-newa-tamang-translator"]')).toHaveText("Model page");
 
   await nepali.getByRole("button", { name: "All 10 models" }).click();
   const dialog = page.getByRole("dialog", { name: /Nepali/ });
