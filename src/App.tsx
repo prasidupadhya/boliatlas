@@ -103,6 +103,18 @@ function useAnimatedOpen(isOpen: boolean, exitMs = 190): Readonly<{ mounted: boo
   return { mounted, state: isOpen ? "open" : "closing" };
 }
 
+/** Prevents the page underneath from scrolling while a dialog or mobile bottom sheet is open. */
+function useBodyScrollLock(locked: boolean): void {
+  useEffect(() => {
+    if (!locked || typeof document === "undefined") return;
+    const prev = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.documentElement.style.overflow = prev;
+    };
+  }, [locked]);
+}
+
 function Equalizer(props: { active: boolean }): JSX.Element {
   return (
     <span class={props.active ? "eq is-active" : "eq"} aria-hidden="true">
@@ -383,12 +395,30 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
   const either = scopeCoverage?.eitherProportion ?? national.eitherProportion;
   const headlineShare = mapMode === "both" ? either : mapMode === "tts" ? tts : stt;
 
-  // Browser back/forward keeps the selection in step with the URL.
+  // Browser back/forward and bfcache restores keep the selection in step with the URL.
   useEffect(() => {
-    const onPop = (): void => setSlug(slugFromPath(window.location.pathname, validSlugs));
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
+    const sync = (): void => setSlug(slugFromPath(window.location.pathname, validSlugs));
+    window.addEventListener("popstate", sync);
+    window.addEventListener("pageshow", sync);
+    return () => {
+      window.removeEventListener("popstate", sync);
+      window.removeEventListener("pageshow", sync);
+    };
   }, [validSlugs]);
+
+  // Keep the browser tab title and canonical link synchronized on client-side navigation.
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.title =
+      district === null
+        ? "BoliAtlas — Nepal's Voice Atlas"
+        : `${district.name} — ${formatPct(headlineShare)} covered · BoliAtlas`;
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (canonical !== null) {
+      const base = siteUrl.replace(/\/+$/, "");
+      canonical.href = district === null ? `${base}/` : `${base}/${district.slug}`;
+    }
+  }, [district, headlineShare, siteUrl]);
 
   // Any change of scope silences the current clip.
   useEffect(() => {
@@ -436,6 +466,8 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
   function select(next: string | null): void {
     const path = next === null ? "/" : `/${next}`;
     if (next !== slug) setSlug(next);
+    setHoverSlug(null);
+    setFilterInfoOpen(false);
     if (typeof window !== "undefined") {
       if (window.location.pathname !== path || window.location.hash !== "") {
         window.history.pushState(null, "", path);
@@ -507,6 +539,10 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
           (mapMode !== "tts" ? !sttCovered.has(l.id) : true),
       ) ?? null,
     [byRank, mapMode, ttsCovered, sttCovered],
+  );
+  const namedLanguageCount = useMemo(
+    () => atlas.languages.filter((l) => l.id !== "Unknown").length,
+    [atlas],
   );
   const verifiedDate = atlas.generatedAt.slice(0, 10);
   const pctLabel = (c: DualCov): string =>
@@ -609,7 +645,7 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
         <section class="hero shell" aria-labelledby="hero-title" data-mode={mapMode}>
           <div class="hero-top">
             <h1 id="hero-title" class="claim" data-mode={mapMode}>
-              <CountUp class="headline-pct" to={headlineShare * 100} decimals={1} suffix="%" />
+              <CountUp class="headline-pct" to={headlineShare * 100} decimals={1} suffix="%" />{" "}
               <span class="claim-rest">
                 of {scopeName} has a mother tongue with {filter === "nepal_lab" ? "Nepali-lab" : "open"}{" "}
                 {mapMode === "both" ? "speech AI" : mapMode === "tts" ? "text-to-speech" : "speech recognition"}
@@ -887,6 +923,7 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
                 />
               ) : (
                 <DistrictRail
+                  key={district.slug}
                   district={district}
                   coverage={scopeCoverage}
                   national={{ tts: national.tts.proportion, stt: national.stt.proportion }}
@@ -969,7 +1006,7 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
           </div>
           <p class="colophon">
             <span>
-              <span class="notranslate">boliatlas</span> · Open data, open source · {atlas.hdxLanguageRowsCount}{" "}
+              <span class="notranslate">boliatlas</span> · Open data, open source · {namedLanguageCount}{" "}
               languages mapped across 77 districts
             </span>
             <a href={REPO_URL} rel="noopener" target="_blank">
@@ -1229,7 +1266,7 @@ function VoiceRoom(props: {
       </div>
       {modalAnim.mounted && target !== null && targetLang !== undefined && (
         <ModelsModal
-          key={target.langId}
+          key={`${target.langId}-${target.modality}`}
           lang={targetLang}
           initial={target.modality}
           models={models}
@@ -1475,6 +1512,8 @@ function ModelsModal(props: {
     player.audio.state !== "idle" &&
     playingModel.censusLanguageIds.includes(lang.id);
 
+  useBodyScrollLock(props.state === "open");
+
   useIsomorphicLayoutEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === "Escape") onClose();
@@ -1556,13 +1595,23 @@ function LanguageTable(props: {
 }): JSX.Element {
   const scrollable = props.rows.length > COLLAPSED_ROWS;
   const [atEnd, setAtEnd] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const max = props.rows.reduce((m, r) => Math.max(m, r.proportion), 0) || 1;
 
-  function handleScroll(e: Event): void {
-    const el = e.currentTarget as HTMLElement;
+  function syncEnd(el: HTMLElement): void {
     const ended = el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
-    if (ended !== atEnd) setAtEnd(ended);
+    setAtEnd((prev) => (prev === ended ? prev : ended));
   }
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!scrollable || el === null) return;
+    syncEnd(el);
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => syncEnd(el));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [scrollable, props.rows.length]);
 
   return (
     <div class={scrollable ? "lang-table is-scrollable" : "lang-table"}>
@@ -1574,11 +1623,12 @@ function LanguageTable(props: {
       </div>
       <div class="lang-scroll-wrap" data-fade={scrollable && !atEnd ? "true" : undefined}>
         <div
+          ref={scrollRef}
           class={scrollable ? "lang-scroll is-scrollable" : "lang-scroll"}
           tabIndex={scrollable ? 0 : undefined}
           role={scrollable ? "region" : undefined}
           aria-label={scrollable ? `All ${props.rows.length} mother tongues` : undefined}
-          onScroll={scrollable ? handleScroll : undefined}
+          onScroll={scrollable ? (e) => syncEnd(e.currentTarget as HTMLElement) : undefined}
         >
           <ol class="lang-list">
             {props.rows.map(({ lang, proportion }) => (
@@ -1815,6 +1865,13 @@ function DistrictRail(props: {
   const { district, coverage, national, mode } = props;
   const [copied, setCopied] = useState(false);
   const [note, setNote] = useState("");
+  const copyTimerRef = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    },
+    [],
+  );
   const topSilent = modeSilent(coverage, mode);
   const silentLang = topSilent === null ? undefined : props.languages.get(topSilent.languageId);
   const shown = mode === "both" ? MODALITIES : [mode];
@@ -1828,9 +1885,11 @@ function DistrictRail(props: {
     const done = (msg: string): void => {
       setCopied(true);
       setNote(msg);
-      window.setTimeout(() => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
         setCopied(false);
         setNote("");
+        copyTimerRef.current = null;
       }, 2400);
     };
     try {
@@ -1947,6 +2006,16 @@ function ContributeModal(props: {
   const [status, setStatus] = useState<VoiceModelEntry["status"]>("verified");
   const [license, setLicense] = useState("CC BY-SA 4.0");
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useBodyScrollLock(state === "open");
+
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    },
+    [],
+  );
 
   useIsomorphicLayoutEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -1984,7 +2053,11 @@ function ContributeModal(props: {
     try {
       await navigator.clipboard.writeText(json);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 2200);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopied(false);
+        copyTimerRef.current = null;
+      }, 2200);
     } catch {
       setCopied(false);
     }

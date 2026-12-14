@@ -93,7 +93,7 @@ export function renderCards(atlas: AtlasBundle, map: MapBundle, dist: string): v
       <rect width="1200" height="630" fill="${PAPER}"/>
       <g fill="#111110" font-family="Plus Jakarta Sans, Helvetica Neue, Arial, DejaVu Sans, sans-serif">
         <path d="M56 96H1144M56 528H1144" stroke="#111110" stroke-opacity="0.14" stroke-width="1.5"/>
-        <text x="1144" y="58" text-anchor="end" fill="#5A5852" font-size="18" letter-spacing="3">NEPAL LABS · CENSUS 2021</text>
+        <text x="1144" y="58" text-anchor="end" fill="#5A5852" font-size="18" letter-spacing="3">NEPALI LABS · CENSUS 2021</text>
         <g font-weight="700">
           <text x="56" y="64" font-size="36">BoliAtlas</text>
           <text x="54" y="195" font-size="${heading.length > 12 ? 50 : 68}">${escapeMarkup(heading)}</text>

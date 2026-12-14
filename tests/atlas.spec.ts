@@ -300,7 +300,7 @@ test("language rows switch between TTS and STT independently and prefill modalit
   await expect(limbu).toHaveAttribute("data-tab", "tts");
   await expect(limbu.getByRole("link", { name: /model page/ })).toBeVisible();
   await limbu.scrollIntoViewIfNeeded();
-  const rowBox = () => limbu.evaluate(el => { const r = el.getBoundingClientRect(); return [el.offsetTop, r.height]; });
+  const rowBox = () => limbu.evaluate(el => { const r = el.getBoundingClientRect(); return [(el as HTMLElement).offsetTop, r.height]; });
   const before = await rowBox();
 
   await limbu.getByRole("button", { name: "Limbu Speech Recognition (missing)" }).click();
@@ -378,4 +378,25 @@ test("scroll-top arrow appears only at sources and resets the URL", async ({ pag
   await expect(page.getByRole("button", { name: /Back to top/ })).toHaveCount(0);
   await arrow.click();
   await expect(page).toHaveURL("/");
+  await expect(page).toHaveTitle("BoliAtlas — Nepal's Voice Atlas");
+});
+
+test("reloading a district route and clicking the BoliAtlas header resets URL, title, canonical, and page copy", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('path[data-district-slug="kathmandu"]').click();
+  await expect(page).toHaveURL("/kathmandu");
+  await expect(page).toHaveTitle("Kathmandu — 78.9% covered · BoliAtlas");
+
+  await page.reload();
+  await expect(page).toHaveTitle("Kathmandu — 78.9% covered · BoliAtlas");
+  await expect(page.locator(".ledger-block h2")).toHaveText("Mother tongues of Kathmandu");
+
+  await page.locator("a.wordmark").click();
+  await expect(page).toHaveURL("/");
+  await expect(page).toHaveTitle("BoliAtlas — Nepal's Voice Atlas");
+  await expect(page.locator("h1")).toContainText("51.0% of Nepal");
+  await expect(page.locator(".scope-name")).toHaveText("All Nepal");
+  await expect(page.locator(".ledger-block h2")).toHaveText("Mother tongues of Nepal");
+  await expect(page.locator(".rail h2").first()).toHaveText("Most silent districts");
+  expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toMatch(/\/$/);
 });

@@ -79,8 +79,8 @@ for (const district of [null, ...atlas.districts]) {
       : `${district.name} — ${share} covered · BoliAtlas`,
   );
   const description = escapeMarkup(district
-    ? `${share} of ${district.name} reports a mother tongue with a Nepali-lab AI voice.${silent ? ` ${languages.get(silent.languageId)!.displayName} (${formatPct(silent.proportion)}) is still silent.` : ""} Census 2021.`
-    : `${share} of Nepal reports a mother tongue with a Nepali-lab AI voice. Explore voice coverage in all 77 districts using Census 2021.`);
+    ? `${share} of ${district.name} reports a mother tongue with Nepali-lab speech AI (TTS and STT).${silent ? ` ${languages.get(silent.languageId)!.displayName} (${formatPct(silent.proportion)}) is still silent.` : ""} Census 2021.`
+    : `${share} of Nepal reports a mother tongue with Nepali-lab speech AI (TTS and STT). Explore TTS and speech recognition coverage in all 77 districts using Census 2021.`);
   titles.add(title);
   images.add(image);
   const markup = render(h(App, { atlas, map, initialDistrictSlug: slug, siteUrl }));

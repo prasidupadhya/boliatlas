@@ -11,9 +11,11 @@ export function VillageLandscape() {
     const start = (): void => {
       if (started || disposed) return;
       started = true;
-      void import("./village-three.js").then(({ mountVillage }) => {
-        if (!disposed) cleanup = mountVillage(canvas);
-      });
+      void import("./village-three.js")
+        .then(({ mountVillage }) => {
+          if (!disposed) cleanup = mountVillage(canvas);
+        })
+        .catch(() => {});
     };
 
     // Start immediately if user is near the footer, otherwise preload eagerly during idle right after hydration

@@ -33,6 +33,7 @@ export function GlidePillTabs<T extends string>({
   const indicatorRef = useRef<HTMLSpanElement>(null);
   const glideRef = useRef<HTMLSpanElement>(null);
   const placedRef = useRef(false);
+  const optionSig = options.map((o) => `${o.key}:${o.label}`).join("|");
 
   useIsomorphicLayoutEffect(() => {
     const track = trackRef.current;
@@ -81,7 +82,7 @@ export function GlidePillTabs<T extends string>({
       cancelled = true;
       observer.disconnect();
     };
-  }, [value]);
+  }, [value, optionSig]);
 
   useEffect(() => {
     const track = trackRef.current;
