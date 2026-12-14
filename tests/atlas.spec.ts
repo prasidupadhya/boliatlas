@@ -299,7 +299,8 @@ test("language rows switch between TTS and STT independently and prefill modalit
   const nepali = page.locator("li.lang", { has: page.getByText("Nepali", { exact: true }) });
   await expect(limbu).toHaveAttribute("data-tab", "tts");
   await expect(limbu.getByRole("link", { name: /model page/ })).toBeVisible();
-  const rowBox = () => limbu.evaluate(el => { const r = el.getBoundingClientRect(); return [Math.round(r.top + window.scrollY), r.height]; });
+  await limbu.scrollIntoViewIfNeeded();
+  const rowBox = () => limbu.evaluate(el => { const r = el.getBoundingClientRect(); return [el.offsetTop, r.height]; });
   const before = await rowBox();
 
   await limbu.getByRole("button", { name: "Limbu Speech Recognition (missing)" }).click();
@@ -307,6 +308,16 @@ test("language rows switch between TTS and STT independently and prefill modalit
   await expect(limbu.getByRole("button", { name: /Add STT for Limbu/ })).toBeVisible();
   await expect(nepali).toHaveAttribute("data-tab", "tts");
   expect(await rowBox()).toEqual(before);
+
+  // Table scrolls in place instead of expanding with a Show all button.
+  await expect(page.locator("button.show-all")).toHaveCount(0);
+  const scrollMetrics = await page.locator(".lang-scroll").evaluate(el => ({
+    clientHeight: el.clientHeight,
+    scrollHeight: el.scrollHeight,
+    rows: el.querySelectorAll("li.lang").length,
+  }));
+  expect(scrollMetrics.rows).toBe(111);
+  expect(scrollMetrics.scrollHeight).toBeGreaterThan(scrollMetrics.clientHeight * 3);
 
   await nepali.getByRole("button", { name: "Nepali Speech Recognition (verified)" }).click();
   await expect(nepali.getByRole("link", { name: "Shrota Tiny v9 live demo (opens in new tab)" })).toHaveAttribute("href", "https://nikithamal.github.io/asr/");

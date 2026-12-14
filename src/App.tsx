@@ -1554,40 +1554,54 @@ function LanguageTable(props: {
   player: Player;
   onContribute: OnContribute;
 }): JSX.Element {
-  const [showAll, setShowAll] = useState(false);
-  const visible = showAll ? props.rows : props.rows.slice(0, COLLAPSED_ROWS);
+  const scrollable = props.rows.length > COLLAPSED_ROWS;
+  const [atEnd, setAtEnd] = useState(false);
   const max = props.rows.reduce((m, r) => Math.max(m, r.proportion), 0) || 1;
+
+  function handleScroll(e: Event): void {
+    const el = e.currentTarget as HTMLElement;
+    const ended = el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
+    if (ended !== atEnd) setAtEnd(ended);
+  }
+
   return (
-    <>
-      <div class="lang-table">
-        <div class="lang-head" aria-hidden="true">
-          <span>Language</span>
-          <span class="col-num">Share</span>
-          <span class="col-bar">Distribution</span>
-          <span class="col-status">Model status</span>
-        </div>
-        <ol class="lang-list">
-          {visible.map(({ lang, proportion }) => (
-            <LanguageRow
-              key={lang.id}
-              lang={lang}
-              proportion={proportion}
-              scale={max}
-              dual={getDualLanguageStatus(props.models, lang.id, props.filter)}
-              defaultTab={props.defaultTab}
-              player={props.player}
-              onContribute={props.onContribute}
-            />
-          ))}
-        </ol>
+    <div class={scrollable ? "lang-table is-scrollable" : "lang-table"}>
+      <div class="lang-head" aria-hidden="true">
+        <span>Language</span>
+        <span class="col-num">Share</span>
+        <span class="col-bar">Distribution</span>
+        <span class="col-status">Model status</span>
       </div>
-      {props.rows.length > COLLAPSED_ROWS && (
-        <button type="button" class="show-all disclosure" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
-          {showAll ? `Show top ${COLLAPSED_ROWS}` : `Show all ${props.rows.length} rows`}
-          <ChevronIcon />
-        </button>
+      <div class="lang-scroll-wrap" data-fade={scrollable && !atEnd ? "true" : undefined}>
+        <div
+          class={scrollable ? "lang-scroll is-scrollable" : "lang-scroll"}
+          tabIndex={scrollable ? 0 : undefined}
+          role={scrollable ? "region" : undefined}
+          aria-label={scrollable ? `All ${props.rows.length} mother tongues` : undefined}
+          onScroll={scrollable ? handleScroll : undefined}
+        >
+          <ol class="lang-list">
+            {props.rows.map(({ lang, proportion }) => (
+              <LanguageRow
+                key={lang.id}
+                lang={lang}
+                proportion={proportion}
+                scale={max}
+                dual={getDualLanguageStatus(props.models, lang.id, props.filter)}
+                defaultTab={props.defaultTab}
+                player={props.player}
+                onContribute={props.onContribute}
+              />
+            ))}
+          </ol>
+        </div>
+      </div>
+      {scrollable && (
+        <p class="lang-scroll-hint num">
+          Showing {COLLAPSED_ROWS} at a time · Scroll inside list for all {props.rows.length} languages
+        </p>
       )}
-    </>
+    </div>
   );
 }
 

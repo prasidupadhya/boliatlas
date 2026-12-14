@@ -1656,6 +1656,49 @@ button.hero-stat:hover {
   padding: 0;
   list-style: none;
 }
+.lang-scroll-wrap {
+  position: relative;
+}
+.lang-scroll-wrap[data-fade="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 12px;
+  bottom: 0;
+  height: 44px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(244, 242, 236, 0), var(--canvas) 92%);
+}
+.lang-scroll.is-scrollable {
+  max-height: 708px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(17, 17, 16, 0.24) transparent;
+}
+.lang-scroll.is-scrollable::-webkit-scrollbar {
+  width: 6px;
+}
+.lang-scroll.is-scrollable::-webkit-scrollbar-track {
+  background: transparent;
+}
+.lang-scroll.is-scrollable::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(17, 17, 16, 0.22);
+}
+.lang-scroll.is-scrollable::-webkit-scrollbar-thumb:hover {
+  background: rgba(17, 17, 16, 0.38);
+}
+.lang-table.is-scrollable .lang-head {
+  padding-right: 10px;
+}
+.lang-scroll-hint {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
 .lang {
   border-bottom: 1px solid var(--rule);
 }
@@ -2763,6 +2806,13 @@ button.hero-stat:hover {
   .lang-head,
   .lang-row {
     column-gap: 12px;
+  }
+  .lang-scroll.is-scrollable {
+    max-height: min(74vh, 660px);
+    padding-right: 6px;
+  }
+  .lang-table.is-scrollable .lang-head {
+    padding-right: 6px;
   }
   .rail {
     grid-template-columns: minmax(0, 1fr);
