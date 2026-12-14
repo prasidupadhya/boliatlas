@@ -360,10 +360,10 @@ test("dark room presents TTS and STT shelves with a modality-switching models di
   const nepali = stt.locator("li.voice").first();
   await expect(nepali).toContainText("Shrota Tiny v9");
   await expect(nepali.locator('a[href="https://nikithamal.github.io/asr/"]')).toHaveText("Live demo");
-  await expect(nepali.locator('a[href="https://github.com/NikitHamal/asr"]')).toHaveText("Model page");
+  await expect(nepali.locator('a[href="https://github.com/NikitHamal/asr/releases/tag/v9.0.0"]')).toHaveText("Model page");
   await expect(stt.locator("li.voice", { hasText: "Maithili" })).toContainText("Ampixa 37 (ASR)");
   await expect(stt.locator("li.voice", { hasText: "Maithili" }).locator('a[href="https://ampixa.com/playground/#/asr37"]')).toHaveText("Live demo");
-  await expect(stt.locator("li.voice", { hasText: "Maithili" }).locator('a[href="https://huggingface.co/ampixa"]')).toHaveText("Model page");
+  await expect(stt.locator("li.voice", { hasText: "Maithili" }).locator('a[href="https://huggingface.co/ampixa/khatraASR"]')).toHaveText("Model page");
   const tts = room.locator(".shelf-tts");
   await expect(tts.locator("li.voice", { hasText: "Maithili" }).locator('a[href="https://huggingface.co/ampixa/khatraTTS"]')).toHaveText("Model page");
   await expect(stt.locator("li.voice", { hasText: "Nepal Bhasa" })).toContainText("Newa & Nepali ASR");
