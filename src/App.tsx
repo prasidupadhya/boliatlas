@@ -1127,26 +1127,58 @@ function HeroListen(props: { model: VoiceModelEntry; label: string; player: Play
   );
 }
 
-function ModelLink(props: { model: VoiceModelEntry }): JSX.Element {
-  const demo = (props.model.modality === "stt" && isLiveDemo(props.model)) || /ampixa\.com\/playground\//.test(props.model.modelUrl);
+function isDemoLink(model: VoiceModelEntry): boolean {
+  return (model.modality === "stt" && isLiveDemo(model)) || /ampixa\.com\/playground\//.test(model.modelUrl);
+}
+
+function ModelLink(props: { model: VoiceModelEntry; showPage?: boolean; compactPage?: boolean }): JSX.Element {
+  const { model, showPage = false, compactPage = false } = props;
+  const demo = isDemoLink(model);
   const label = demo ? "Live demo" : "Model page";
-  return (
+  const hasSeparatePage = showPage && demo && model.labUrl !== model.modelUrl;
+  const primary = (
     <a
       class="model-link"
-      href={props.model.modelUrl}
+      href={model.modelUrl}
       rel="noopener"
       target="_blank"
-      aria-label={`${props.model.name} ${label.toLowerCase()} (opens in new tab)`}
+      aria-label={`${model.name} ${label.toLowerCase()} (opens in new tab)`}
     >
       {label}
       <ArrowRightIcon />
     </a>
   );
+  if (!hasSeparatePage) return primary;
+  const pageLabel = compactPage ? "Model" : "Model page";
+  return (
+    <span class="model-links">
+      {primary}
+      <a
+        class="model-link is-secondary"
+        href={model.labUrl}
+        rel="noopener"
+        target="_blank"
+        aria-label={`${model.name} model page on ${model.lab} (opens in new tab)`}
+      >
+        {pageLabel}
+        <ArrowRightIcon />
+      </a>
+    </span>
+  );
 }
 
-function ModelAction(props: { model: VoiceModelEntry; player: Player }): JSX.Element {
+function ModelAction(props: {
+  model: VoiceModelEntry;
+  player: Player;
+  showPage?: boolean;
+  compactPage?: boolean;
+}): JSX.Element {
   return props.model.sample === null ? (
-    <ModelLink model={props.model} />
+    <ModelLink
+      model={props.model}
+      showPage={props.showPage ?? false}
+      compactPage={props.compactPage ?? false}
+    />
   ) : (
     <RowPlay model={props.model} player={props.player} />
   );
@@ -1193,7 +1225,7 @@ function ModelList(props: { models: readonly VoiceModelEntry[]; player: Player }
             <span class="tag">{m.modelLicense}</span>
           </span>
           <span class="model-action">
-            <ModelAction model={m} player={props.player} />
+            <ModelAction model={m} player={props.player} showPage />
           </span>
         </li>
       ))}
@@ -1462,7 +1494,7 @@ function VoiceShelf(props: {
                       {modality === "stt" ? " · Speech recognition" : cleared ? "" : " · Audio pending"}
                     </p>
                     <div class="voice-action">
-                      {cleared ? <ClipPlayer model={lead} player={player} /> : <ModelLink model={lead} />}
+                      {cleared ? <ClipPlayer model={lead} player={player} /> : <ModelLink model={lead} showPage />}
                       {status.models.length > 1 && (
                         <button
                           type="button"
@@ -1727,7 +1759,7 @@ function LanguageRow(props: {
               </button>
             ) : (
               <>
-                <ModelAction model={lead} player={player} />
+                <ModelAction model={lead} player={player} showPage={models.length === 1} compactPage />
                 {models.length > 1 && (
                   <button
                     type="button"

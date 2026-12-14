@@ -299,6 +299,7 @@ test("language rows switch between TTS and STT independently and prefill modalit
   const maithili = page.locator("li.lang", { has: page.getByText("Maithili", { exact: true }) });
   const nepali = page.locator("li.lang", { has: page.getByText("Nepali", { exact: true }) });
   await expect(maithili.locator('a[href="https://ampixa.com/playground/#/nepal37"]')).toHaveText("Live demo");
+  await expect(maithili.locator('a[href="https://huggingface.co/ampixa"]')).toHaveText("Model");
   await expect(hindi).toHaveAttribute("data-tab", "tts");
   await expect(hindi.getByRole("link", { name: /model page/ })).toBeVisible();
   await hindi.scrollIntoViewIfNeeded();
@@ -361,6 +362,7 @@ test("dark room presents TTS and STT shelves with a modality-switching models di
   await expect(nepali.locator('a[href="https://nikithamal.github.io/asr/"]')).toHaveText("Live demo");
   await expect(stt.locator("li.voice", { hasText: "Maithili" })).toContainText("Ampixa 37 (ASR)");
   await expect(stt.locator("li.voice", { hasText: "Maithili" }).locator('a[href="https://ampixa.com/playground/#/asr37"]')).toHaveText("Live demo");
+  await expect(stt.locator("li.voice", { hasText: "Maithili" }).locator('a[href="https://huggingface.co/ampixa"]')).toHaveText("Model page");
   await expect(stt.locator("li.voice", { hasText: "Nepal Bhasa" })).toContainText("Newa & Nepali ASR");
 
   await nepali.getByRole("button", { name: "All 10 models" }).click();

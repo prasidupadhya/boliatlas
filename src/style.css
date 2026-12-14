@@ -1480,6 +1480,12 @@ button.hero-stat:hover {
 }
 
 /* Model page link */
+.model-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
 .model-link {
   display: inline-flex;
   align-items: center;
@@ -1493,6 +1499,10 @@ button.hero-stat:hover {
   white-space: nowrap;
   text-decoration: none;
   transition: background-color 160ms var(--ease), color 160ms var(--ease), border-color 160ms var(--ease);
+}
+.model-link.is-secondary {
+  border-color: var(--rule);
+  color: var(--muted);
 }
 .model-link:hover {
   border-color: var(--ink);
@@ -1508,10 +1518,20 @@ button.hero-stat:hover {
 .room-ink .model-link {
   border-color: rgba(255, 255, 255, 0.5);
 }
+.room-ink .model-link.is-secondary {
+  border-color: rgba(255, 255, 255, 0.26);
+  color: rgba(255, 255, 255, 0.78);
+}
 .room-ink .model-link:hover {
   border-color: var(--white);
   background: var(--white);
   color: var(--ink);
+}
+.row-action .model-links {
+  flex-wrap: nowrap;
+}
+.row-action .model-link.is-secondary {
+  padding: 6px 10px 6px 12px;
 }
 
 .now-playing {
@@ -1633,7 +1653,7 @@ button.hero-stat:hover {
 }
 
 .lang-table {
-  --row-cols: minmax(0, 1fr) 60px 96px 292px;
+  --row-cols: minmax(0, 1fr) 60px 96px 312px;
 }
 .lang-head,
 .lang-row {
