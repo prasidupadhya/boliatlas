@@ -1,4 +1,6 @@
 export type ModelScope = "nepal_lab" | "global_open";
+export type ModelModality = "tts" | "stt";
+export type MapModalityMode = "both" | ModelModality;
 export type CoverageFilter = "nepal_lab" | "all";
 export type ModelAvailability = "open_source" | "open_weight" | "research_preview" | "hosted_only";
 export type ModelStatus = "candidate" | "verified" | "retired";
@@ -38,6 +40,7 @@ export type VoiceModelEntry = Readonly<{
   labUrl: string;
   modelUrl: string;
   scope: ModelScope;
+  modality: ModelModality;
   availability: ModelAvailability;
   status: ModelStatus;
   censusLanguageIds: readonly [string, ...string[]];

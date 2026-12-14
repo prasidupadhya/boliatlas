@@ -71,8 +71,8 @@ export function renderCards(atlas: AtlasBundle, map: MapBundle, dist: string): v
   ].filter((file) => existsSync(file));
   const font = { fontFiles: [...fontFiles, ...fallback], loadSystemFonts: fallback.length < 2 };
 
-  const national = computeNationalCoverage(atlas, "nepal_lab").proportion;
-  const covered = getVerifiedLanguageSet(atlas.models, "nepal_lab");
+  const national = computeNationalCoverage(atlas, "nepal_lab", "tts").proportion;
+  const covered = getVerifiedLanguageSet(atlas.models, "nepal_lab", "tts");
   const languages = buildLanguageLookup(atlas.languages);
   const coverageBySlug = new Map(
     atlas.districts.map((d) => [d.slug, computeDistrictCoverage(d, covered).proportion]),

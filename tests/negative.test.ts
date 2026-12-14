@@ -16,6 +16,17 @@ const atlas = compileAtlasData();
 const map = await compileMapBundle();
 const sha = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 
+test("models require a single supported modality", () => {
+  for (const modality of [undefined, null, "both", "asr", ""]) {
+    assert.equal(VoiceModelSchema.safeParse({ ...atlas.models[0], modality }).success, false);
+  }
+});
+
+test("recognizers cannot carry a synthesized sample", () => {
+  const models = atlas.models.map(model => model.modality === "stt" ? { ...model, sample: atlas.models[0]!.sample } : model);
+  assert.throws(() => validateAll({ ...atlas, models }, map), /unexpected STT sample/);
+});
+
 test("75 features fail the GeoJSON count gate even with a valid checksum", () => {
   cpSync(resolve(import.meta.dirname, "../data"), resolve(root, "data"), { recursive: true });
   const sourcePath = resolve(root, "data/sources.json");

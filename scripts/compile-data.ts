@@ -77,6 +77,7 @@ export const VoiceModelSchema = z.object({
   labUrl: z.string().url(),
   modelUrl: z.string().url(),
   scope: z.enum(["nepal_lab", "global_open"]),
+  modality: z.enum(["tts", "stt"]),
   availability: z.enum(["open_source", "open_weight", "research_preview", "hosted_only"]),
   status: z.enum(["candidate", "verified", "retired"]),
   censusLanguageIds: z.array(z.string().min(1)).nonempty(),

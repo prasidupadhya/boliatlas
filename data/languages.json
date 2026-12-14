@@ -1,4 +1,13 @@
 {
+  "bang1341": { "displayName": "Bangla", "family": "Indo-Aryan" },
+  "samp1249": { "displayName": "Sampang", "family": "Sino-Tibetan" },
+  "sind1273": { "displayName": "Sindhi", "family": "Indo-Aryan" },
+  "tibe1272": { "displayName": "Tibetan", "family": "Sino-Tibetan" },
+  "mund1320": { "displayName": "Mundari", "family": "Austroasiatic" },
+  "sadr1248": { "displayName": "Sadri", "family": "Indo-Aryan" },
+  "stan1293": { "displayName": "English", "family": "Germanic" },
+  "kisa1260": { "displayName": "Kisan", "family": "Indo-Aryan" },
+  "hary1238": { "displayName": "Haryanvi", "family": "Indo-Aryan" },
   "nepa1254": { "displayName": "Nepali", "nativeName": "नेपाली", "script": "Devanagari", "family": "Indo-Aryan" },
   "mait1250": { "displayName": "Maithili", "nativeName": "मैथिली", "script": "Devanagari / Tirhuta", "family": "Indo-Aryan" },
   "bhoj1244": { "displayName": "Bhojpuri", "nativeName": "भोजपुरी", "script": "Devanagari", "family": "Indo-Aryan" },

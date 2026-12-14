@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, realpathSync } from "node:fs";
 import { resolve, sep } from "node:path";
-import { computeDistrictCoverage, computeNationalCoverage, formatPct, getVerifiedLanguageSet } from "../src/coverage.js";
+import { computeDualDistrictCoverage, computeDualNationalCoverage, formatPct, getVerifiedLanguageSet } from "../src/coverage.js";
 import type { AtlasBundle, AudioSample, MapBundle } from "../src/types.js";
 import { compileAtlasData, VoiceModelSchema } from "./compile-data.js";
 import { compileMapBundle } from "./compile-map.js";
@@ -64,6 +64,7 @@ export function validateAll(atlas: AtlasBundle, map: MapBundle, rootDir = ROOT):
   assert.equal(languages.size, 112, "Duplicate language ID");
   assert.equal(new Set(atlas.models.map(model => model.id)).size, atlas.models.length, "Duplicate model ID");
   for (const model of atlas.models) {
+    if (model.modality === "stt") assert.equal(model.sample, null, `${model.id}: unexpected STT sample`);
     for (const code of model.censusLanguageIds) assert(languages.has(code), `Orphan model language ${code}`);
     if (model.sample !== null) validateAudioSample(model.sample, rootDir);
   }
@@ -91,10 +92,17 @@ export function validateAll(atlas: AtlasBundle, map: MapBundle, rootDir = ROOT):
     assert(Math.abs(sum - 1) <= 1e-8, `${district.name} proportion sum is ${sum}`);
   }
   assert.equal(observations, 2286);
-  assert(Math.abs(computeNationalCoverage(atlas, "nepal_lab").proportion - 0.506948) <= 0.0001, "National coverage drift");
-  const covered = getVerifiedLanguageSet(atlas.models, "nepal_lab");
-  for (const [slug, expected] of Object.entries({ saptari: "3.4%", siraha: "3.6%", jajarkot: "98.7%" })) {
-    assert.equal(formatPct(computeDistrictCoverage(districts.get(slug)!, covered).proportion), expected, slug);
+  const national = computeDualNationalCoverage(atlas, "nepal_lab");
+  assert.equal(national.tts.proportion, 0.5102461966019189, "National TTS coverage drift");
+  assert.equal(national.stt.proportion, 0.4782617118615603, "National STT coverage drift");
+  const tts = getVerifiedLanguageSet(atlas.models, "nepal_lab", "tts");
+  const stt = getVerifiedLanguageSet(atlas.models, "nepal_lab", "stt");
+  for (const [slug, expected] of Object.entries({
+    panchthar: ["80.41%", "29.99%"], saptari: ["3.70%", "3.44%"], siraha: ["3.91%", "3.63%"],
+    jajarkot: ["98.75%", "98.74%"], kathmandu: ["78.90%", "76.16%"],
+  })) {
+    const coverage = computeDualDistrictCoverage(districts.get(slug)!, tts, stt);
+    assert.deepEqual([formatPct(coverage.ttsProportion, 2), formatPct(coverage.sttProportion, 2)], expected, slug);
   }
   for (const [code, expected] of Object.entries({ nepa1254: "61.07%", newa1246: "15.08%" })) {
     const row = districts.get("kathmandu")!.languages.find(language => language.languageId === code);
