@@ -37,12 +37,12 @@ async function checkWidth(page: Page) {
 
 test("national map loads without overflow or unsolicited audio", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator(".headline-pct")).toHaveText("51.0%");
-  await expect(page.locator(".hero-stat-tts .hero-stat-val")).toHaveText("51.0%");
-  await expect(page.locator(".hero-stat-stt .hero-stat-val")).toHaveText("47.8%");
-  await expect(page.locator(".hero-stat-silent .hero-stat-val")).toHaveText("49.0%");
-  await expect(page.locator(".hero-stat-tts")).toContainText("8 of 124 languages");
-  await expect(page.locator(".hero-stat-stt")).toContainText("3 of 124 languages");
+  await expect(page.locator(".headline-pct")).toHaveText("78.2%");
+  await expect(page.locator(".hero-stat-tts .hero-stat-val")).toHaveText("78.2%");
+  await expect(page.locator(".hero-stat-stt .hero-stat-val")).toHaveText("77.9%");
+  await expect(page.locator(".hero-stat-silent .hero-stat-val")).toHaveText("21.8%");
+  await expect(page.locator(".hero-stat-tts")).toContainText("37 of 124 languages");
+  await expect(page.locator(".hero-stat-stt")).toContainText("36 of 124 languages");
   await expect(page.locator("svg path[data-district-slug]")).toHaveCount(77);
   await checkWidth(page);
   const village = page.locator('canvas[data-village-backdrop="true"]');
@@ -89,33 +89,33 @@ test("village paints without WebGL", async ({ page }) => {
 test("map and district picker stay synchronized", async ({ page }) => {
   await page.goto("/");
   await page.locator('path[data-district-slug="saptari"]').click();
-  await checkDistrict(page, "Saptari", "3.7%");
+  await checkDistrict(page, "Saptari", "96.2%");
   await page.locator("select").selectOption("jajarkot");
-  await checkDistrict(page, "Jajarkot", "98.7%");
+  await checkDistrict(page, "Jajarkot", "99.8%");
 });
 
 test("deep link includes server markup and survives history navigation", async ({ page }) => {
   const response = await page.goto("/siraha");
   expect(await response!.text()).toContain("Mother tongues of Siraha");
-  await checkDistrict(page, "Siraha", "3.9%");
+  await checkDistrict(page, "Siraha", "93.2%");
   await page.locator("select").selectOption("jajarkot");
-  await checkDistrict(page, "Jajarkot", "98.7%");
+  await checkDistrict(page, "Jajarkot", "99.8%");
   await page.goBack();
-  await checkDistrict(page, "Siraha", "3.9%");
+  await checkDistrict(page, "Siraha", "93.2%");
   await page.goForward();
-  await checkDistrict(page, "Jajarkot", "98.7%");
+  await checkDistrict(page, "Jajarkot", "99.8%");
 });
 
 test("global open models increase national coverage", async ({ page }) => {
   await page.goto("/");
   const ttsStat = page.locator(".hero-stat-tts .hero-stat-val");
   await page.getByRole("button", { name: "Global Open" }).click();
-  await expect(page.locator(".headline-pct")).toHaveText("85.8%");
-  await expect(ttsStat).toHaveText("85.0%");
-  await expect(page.locator(".hero-stat-stt .hero-stat-val")).toHaveText("84.2%");
-  await expect(page.locator('a[href="https://huggingface.co/facebook/mms-tts-taj"]').first()).toBeVisible();
+  await expect(page.locator(".headline-pct")).toHaveText("90.0%");
+  await expect(ttsStat).toHaveText("89.2%");
+  await expect(page.locator(".hero-stat-stt .hero-stat-val")).toHaveText("90.0%");
+  await expect(page.locator('a[href="https://huggingface.co/gentleman101/bhojpuri-f5-tts"]').first()).toBeVisible();
   await page.getByRole("button", { name: "Nepali Labs" }).click();
-  await expect(ttsStat).toHaveText("51.0%");
+  await expect(ttsStat).toHaveText("78.2%");
 });
 
 test("Enter selects a focused district", async ({ page }) => {
@@ -124,7 +124,7 @@ test("Enter selects a focused district", async ({ page }) => {
   await path.focus();
   await expect(path).toBeFocused();
   await page.keyboard.press("Enter");
-  await checkDistrict(page, "Siraha", "3.9%");
+  await checkDistrict(page, "Siraha", "93.2%");
 });
 
 test("audio loads only after play and stops on district switch", async ({ page, monitor }) => {
@@ -160,18 +160,18 @@ test("mother tongues precede verified voices, models popup opens in place, and s
   await page.keyboard.press("Escape");
   await expect(page.locator("#filter-popover")).toHaveCount(0);
 
-  // 3. Clicking 'Add TTS' on Tamang opens prefilled PR modal with modelUrl + census ID
-  const tamangBtn = page.getByRole("button", { name: /Add TTS for Tamang/i });
-  await tamangBtn.click();
-  const prDialog = page.getByRole("dialog", { name: /Tamang/i });
+  // 3. Clicking 'Add TTS' on Bhojpuri opens prefilled PR modal with modelUrl + census ID
+  const bhojpuriBtn = page.getByRole("button", { name: /Add TTS for Bhojpuri/i });
+  await bhojpuriBtn.click();
+  const prDialog = page.getByRole("dialog", { name: /Bhojpuri/i });
   await expect(prDialog).toBeVisible();
-  await expect(prDialog.locator("pre.modal-snippet")).toContainText('"name": "Tamang TTS"');
+  await expect(prDialog.locator("pre.modal-snippet")).toContainText('"name": "Bhojpuri TTS"');
   await expect(prDialog.locator("pre.modal-snippet")).toContainText('"modelUrl":');
   await expect(prDialog.locator("pre.modal-snippet")).toContainText('"status": "verified"');
   await expect(prDialog.locator("pre.modal-snippet")).toContainText('"modality": "tts"');
   await expect(prDialog.locator("pre.modal-snippet")).toContainText('"censusLanguageIds": [');
-  await prDialog.locator('input[type="url"]').first().fill("https://huggingface.co/nepal-ai/tamang-v1");
-  await expect(prDialog.locator("pre.modal-snippet")).toContainText('"modelUrl": "https://huggingface.co/nepal-ai/tamang-v1"');
+  await prDialog.locator('input[type="url"]').first().fill("https://huggingface.co/nepal-ai/bhojpuri-v1");
+  await expect(prDialog.locator("pre.modal-snippet")).toContainText('"modelUrl": "https://huggingface.co/nepal-ai/bhojpuri-v1"');
   await checkWidth(page);
   await page.keyboard.press("Escape");
   await expect(prDialog).toHaveCount(0);
@@ -191,36 +191,36 @@ test("mother tongues precede verified voices, models popup opens in place, and s
   // 5. Each shelf shows max 6 cards per page; right arrow reveals next 6 and unlocks left arrow
   const tts = page.locator(".shelf-tts");
   const stt = page.locator(".shelf-stt");
-  await expect(tts.locator(".voices-range")).toHaveText("1–6 of 8");
+  await expect(tts.locator(".voices-range")).toHaveText("1–6 of 37");
   await expect(tts.locator(".pager-prev")).toHaveCount(0);
-  await expect(stt.locator(".pager-btn")).toHaveCount(0);
+  await expect(stt.locator(".voices-range")).toHaveText("1–6 of 36");
+  await expect(stt.locator(".pager-prev")).toHaveCount(0);
+  await expect(stt.locator(".pager-next")).toBeVisible();
   await page.getByRole("button", { name: "Global Open" }).click();
   await page.locator("section.voices").scrollIntoViewIfNeeded();
   await expect(tts.locator(".pager-prev")).toHaveCount(0);
   await expect(tts.locator(".pager-next")).toBeVisible();
-  await expect(tts.locator(".voices-range")).toHaveText("1–6 of 24");
+  await expect(tts.locator(".voices-range")).toHaveText("1–6 of 45");
   await tts.locator(".pager-next").click();
   await expect(tts.locator(".pager-prev")).toBeVisible();
-  await expect(tts.locator(".voices-range")).toHaveText("7–12 of 24");
-  await tts.locator(".pager-next").click();
-  await expect(tts.locator(".voices-range")).toHaveText("13–18 of 24");
+  await expect(tts.locator(".voices-range")).toHaveText("7–12 of 45");
+  for (let i = 0; i < 5; i++) await tts.locator(".pager-next").click();
+  await expect(tts.locator(".voices-range")).toHaveText("37–42 of 45");
   await page.waitForTimeout(240);
   const prevXMid = Math.round((await tts.locator(".pager-prev").boundingBox())!.x);
   await tts.locator(".pager-next").click();
-  await expect(tts.locator(".voices-range")).toHaveText("19–24 of 24");
+  await expect(tts.locator(".voices-range")).toHaveText("43–45 of 45");
   await expect(tts.locator(".pager-next")).toHaveCount(0);
   expect(Math.round((await tts.locator(".pager-prev").boundingBox())!.x)).toBe(prevXMid);
-  await tts.locator(".pager-prev").click();
-  await tts.locator(".pager-prev").click();
-  await tts.locator(".pager-prev").click();
-  await expect(tts.locator(".voices-range")).toHaveText("1–6 of 24");
+  for (let i = 0; i < 7; i++) await tts.locator(".pager-prev").click();
+  await expect(tts.locator(".voices-range")).toHaveText("1–6 of 45");
   await expect(tts.locator(".pager-prev")).toHaveCount(0);
   await expect(stt.locator(".pager-prev")).toHaveCount(0);
-  await expect(stt.locator(".voices-range")).toHaveText("1–6 of 27");
+  await expect(stt.locator(".voices-range")).toHaveText("1–6 of 49");
   await stt.locator(".pager-next").click();
   await expect(stt.locator(".pager-prev")).toBeVisible();
-  await expect(stt.locator(".voices-range")).toHaveText("7–12 of 27");
-  await expect(tts.locator(".voices-range")).toHaveText("1–6 of 24");
+  await expect(stt.locator(".voices-range")).toHaveText("7–12 of 49");
+  await expect(tts.locator(".voices-range")).toHaveText("1–6 of 45");
   await checkWidth(page);
 });
 
@@ -234,26 +234,26 @@ test("map modality switcher recolors districts and legend", async ({ page }) => 
   await expect(page.locator(".legend-both .key")).toHaveText(["Silent", "TTS ahead", "STT ahead", "Both covered"]);
   const legendHeight = (await page.locator(".map-foot").boundingBox())!.height;
 
-  // Panchthar: TTS 80.4% vs STT 30.0% leans crimson in Both mode.
-  await expect.poll(async () => { const [r, , b] = await rgb(page, "panchthar"); return r - b; }).toBeGreaterThan(60);
-  await expect(page.locator('path[data-district-slug="panchthar"]')).toHaveAttribute("aria-label", "Panchthar: TTS 80.4% · STT 30.0% covered");
+  // Panchthar: TTS 93.8% vs STT 93.8% renders deep plum in Both mode.
+  await expect(page.locator('path[data-district-slug="panchthar"]')).toHaveAttribute("aria-label", "Panchthar: TTS 93.8% · STT 93.8% covered");
 
   await modes.getByRole("button", { name: "TTS" }).click();
   await expect(page.locator(".legend-both")).toHaveCount(0);
   await expect(page.locator(".legend-ramp .chip")).toHaveCount(10);
   await expect(page.locator(".legend-ramp .chip").last()).toHaveCSS("background-color", "rgb(200, 16, 46)");
-  await expect(page.locator(".headline-pct")).toHaveText("51.0%");
+  await expect(page.locator(".headline-pct")).toHaveText("78.2%");
   await expect(page.locator(".hero-stat-tts")).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(async () => { const [r, , b] = await rgb(page, "panchthar"); return r - b; }).toBeGreaterThan(60);
   expect((await page.locator(".map-foot").boundingBox())!.height).toBe(legendHeight);
 
   await modes.getByRole("button", { name: "STT" }).click();
   await expect(page.locator(".legend-ramp .chip").last()).toHaveCSS("background-color", "rgb(0, 56, 147)");
-  await expect(page.locator(".headline-pct")).toHaveText("47.8%");
+  await expect(page.locator(".headline-pct")).toHaveText("77.9%");
   await expect(page.locator(".hero-stat-stt")).toHaveAttribute("aria-pressed", "true");
-  await expect.poll(async () => { const [r, , b] = await rgb(page, "panchthar"); return b - r; }).toBeGreaterThan(20);
+  await expect.poll(async () => { const [r, , b] = await rgb(page, "panchthar"); return b - r; }).toBeGreaterThan(40);
   expect((await page.locator(".map-foot").boundingBox())!.height).toBe(legendHeight);
 
-  // Global Open: Mahottari (STT 96.3% vs TTS 85.4%) leans blue in Both mode.
+  // Global Open: Mahottari (STT 98.1% vs TTS 87.2%) leans blue in Both mode.
   await modes.getByRole("button", { name: "Both" }).click();
   await page.getByRole("button", { name: "Global Open" }).click();
   await expect.poll(async () => { const [r, , b] = await rgb(page, "mahottari"); return b - r; }).toBeGreaterThan(40);
@@ -284,28 +284,30 @@ test("map tooltip shows both modalities on hover", async ({ page, isMobile }) =>
   await page.locator('path[data-district-slug="panchthar"]').hover();
   const tip = page.locator(".tooltip");
   await expect(tip.locator(".tip-row")).toHaveCount(2);
-  await expect(tip.locator(".tip-row").first()).toContainText("80.4%");
-  await expect(tip.locator(".tip-row").last()).toContainText("30.0%");
+  await expect(tip.locator(".tip-row").first()).toContainText("93.8%");
+  await expect(tip.locator(".tip-row").last()).toContainText("93.8%");
   await page.locator(".mode-switch").getByRole("button", { name: "STT" }).click();
   await page.locator('path[data-district-slug="panchthar"]').hover();
   await expect(tip.locator(".tip-row")).toHaveCount(0);
-  await expect(tip.locator(".tip-head")).toContainText("30.0%");
+  await expect(tip.locator(".tip-head")).toContainText("93.8%");
   await expect(tip).toContainText("Speech Recognition");
 });
 
 test("language rows switch between TTS and STT independently and prefill modality", async ({ page }) => {
   await page.goto("/");
-  const limbu = page.locator("li.lang", { has: page.getByText("Limbu", { exact: true }) });
+  const hindi = page.locator("li.lang", { has: page.getByText("Hindi", { exact: true }) });
+  const maithili = page.locator("li.lang", { has: page.getByText("Maithili", { exact: true }) });
   const nepali = page.locator("li.lang", { has: page.getByText("Nepali", { exact: true }) });
-  await expect(limbu).toHaveAttribute("data-tab", "tts");
-  await expect(limbu.getByRole("link", { name: /model page/ })).toBeVisible();
-  await limbu.scrollIntoViewIfNeeded();
-  const rowBox = () => limbu.evaluate(el => { const r = el.getBoundingClientRect(); return [(el as HTMLElement).offsetTop, r.height]; });
+  await expect(maithili.locator('a[href="https://ampixa.com/playground/#/nepal37"]')).toHaveText("Live demo");
+  await expect(hindi).toHaveAttribute("data-tab", "tts");
+  await expect(hindi.getByRole("link", { name: /model page/ })).toBeVisible();
+  await hindi.scrollIntoViewIfNeeded();
+  const rowBox = () => hindi.evaluate(el => { const r = el.getBoundingClientRect(); return [(el as HTMLElement).offsetTop, r.height]; });
   const before = await rowBox();
 
-  await limbu.getByRole("button", { name: "Limbu Speech Recognition (missing)" }).click();
-  await expect(limbu).toHaveAttribute("data-tab", "stt");
-  await expect(limbu.getByRole("button", { name: /Add STT for Limbu/ })).toBeVisible();
+  await hindi.getByRole("button", { name: "Hindi Speech Recognition (missing)" }).click();
+  await expect(hindi).toHaveAttribute("data-tab", "stt");
+  await expect(hindi.getByRole("button", { name: /Add STT for Hindi/ })).toBeVisible();
   await expect(nepali).toHaveAttribute("data-tab", "tts");
   expect(await rowBox()).toEqual(before);
 
@@ -319,25 +321,28 @@ test("language rows switch between TTS and STT independently and prefill modalit
   expect(scrollMetrics.rows).toBe(111);
   expect(scrollMetrics.scrollHeight).toBeGreaterThan(scrollMetrics.clientHeight * 3);
 
+  await nepali.scrollIntoViewIfNeeded();
   await nepali.getByRole("button", { name: "Nepali Speech Recognition (verified)" }).click();
   await expect(nepali.getByRole("link", { name: "Shrota Tiny v9 live demo (opens in new tab)" })).toHaveAttribute("href", "https://nikithamal.github.io/asr/");
-  await expect(nepali.locator(".row-more .num")).toHaveText("9");
+  await expect(nepali.locator(".row-more .num")).toHaveText("10");
 
   // The map's modality resets every row to its default tab.
   await page.locator(".mode-switch").getByRole("button", { name: "STT" }).click();
   await expect(page.locator("li.lang[data-tab=tts]")).toHaveCount(0);
+  await expect(maithili.locator('a[href="https://ampixa.com/playground/#/asr37"]')).toHaveText("Live demo");
 
-  await limbu.getByRole("button", { name: /Add STT for Limbu/ }).click();
-  const dialog = page.getByRole("dialog", { name: /Limbu/ });
+  await hindi.scrollIntoViewIfNeeded();
+  await hindi.getByRole("button", { name: /Add STT for Hindi/ }).click();
+  const dialog = page.getByRole("dialog", { name: /Hindi/ });
   const snippet = dialog.locator("pre.modal-snippet");
   await expect(dialog.locator('select[name="modality"]')).toHaveValue("stt");
   await expect(snippet).toContainText('"modality": "stt"');
-  await expect(snippet).toContainText('"name": "Limbu ASR"');
-  await expect(snippet).toContainText("/limbu-asr");
+  await expect(snippet).toContainText('"name": "Hindi ASR"');
+  await expect(snippet).toContainText("/hindi-asr");
   await dialog.locator('select[name="modality"]').selectOption("tts");
   await expect(snippet).toContainText('"modality": "tts"');
-  await expect(snippet).toContainText('"name": "Limbu TTS"');
-  await expect(snippet).toContainText("/limbu-tts");
+  await expect(snippet).toContainText('"name": "Hindi TTS"');
+  await expect(snippet).toContainText("/hindi-tts");
   await checkWidth(page);
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
@@ -350,19 +355,21 @@ test("dark room presents TTS and STT shelves with a modality-switching models di
   await expect(room.getByRole("heading", { name: "Text to Speech (TTS)" })).toBeVisible();
   await expect(room.getByRole("heading", { name: "Speech Recognition (STT)" })).toBeVisible();
   const stt = room.locator(".shelf-stt");
-  await expect(stt.locator(".shelf-meta")).toContainText("3 languages · 10 models · spoken by 47.8% of Nepal");
+  await expect(stt.locator(".shelf-meta")).toContainText("36 languages · 11 models · spoken by 77.9% of Nepal");
   const nepali = stt.locator("li.voice").first();
   await expect(nepali).toContainText("Shrota Tiny v9");
   await expect(nepali.locator('a[href="https://nikithamal.github.io/asr/"]')).toHaveText("Live demo");
+  await expect(stt.locator("li.voice", { hasText: "Maithili" })).toContainText("Ampixa 37 (ASR)");
+  await expect(stt.locator("li.voice", { hasText: "Maithili" }).locator('a[href="https://ampixa.com/playground/#/asr37"]')).toHaveText("Live demo");
   await expect(stt.locator("li.voice", { hasText: "Nepal Bhasa" })).toContainText("Newa & Nepali ASR");
 
-  await nepali.getByRole("button", { name: "All 9 models" }).click();
+  await nepali.getByRole("button", { name: "All 10 models" }).click();
   const dialog = page.getByRole("dialog", { name: /Nepali/ });
-  await expect(dialog.getByRole("button", { name: "STT (9)" })).toHaveAttribute("aria-pressed", "true");
-  await expect(dialog.locator(".model-row")).toHaveCount(9);
+  await expect(dialog.getByRole("button", { name: "STT (10)" })).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog.locator(".model-row")).toHaveCount(10);
   await expect(dialog.locator(".model-row").first()).toContainText("Shrota Tiny v9");
-  await dialog.getByRole("button", { name: "TTS (9)" }).click();
-  await expect(dialog.getByRole("button", { name: "TTS (9)" })).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByRole("button", { name: "TTS (10)" }).click();
+  await expect(dialog.getByRole("button", { name: "TTS (10)" })).toHaveAttribute("aria-pressed", "true");
   await expect(dialog.locator(".model-row").first()).toContainText("Sakhiya");
   await checkWidth(page);
   await page.keyboard.press("Escape");
@@ -385,16 +392,16 @@ test("reloading a district route and clicking the BoliAtlas header resets URL, t
   await page.goto("/");
   await page.locator('path[data-district-slug="kathmandu"]').click();
   await expect(page).toHaveURL("/kathmandu");
-  await expect(page).toHaveTitle("Kathmandu — 78.9% covered · BoliAtlas");
+  await expect(page).toHaveTitle("Kathmandu — 95.4% covered · BoliAtlas");
 
   await page.reload();
-  await expect(page).toHaveTitle("Kathmandu — 78.9% covered · BoliAtlas");
+  await expect(page).toHaveTitle("Kathmandu — 95.4% covered · BoliAtlas");
   await expect(page.locator(".ledger-block h2")).toHaveText("Mother tongues of Kathmandu");
 
   await page.locator("a.wordmark").click();
   await expect(page).toHaveURL("/");
   await expect(page).toHaveTitle("BoliAtlas — Nepal's Voice Atlas");
-  await expect(page.locator("h1")).toContainText("51.0% of Nepal");
+  await expect(page.locator("h1")).toContainText("78.2% of Nepal");
   await expect(page.locator(".scope-name")).toHaveText("All Nepal");
   await expect(page.locator(".ledger-block h2")).toHaveText("Mother tongues of Nepal");
   await expect(page.locator(".rail h2").first()).toHaveText("Most silent districts");

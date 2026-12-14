@@ -8,10 +8,10 @@ import { computeDistrictCoverage, formatPct, getVerifiedLanguageSet } from "../s
 
 const atlas = compileAtlasData();
 
-test("the registry compiles all 47 verified models with mapped language metadata", () => {
-  assert.equal(atlas.models.length, 47);
-  assert.equal(new Set(atlas.models.map(model => model.id)).size, 47);
-  for (const [scope, tts, stt] of [["nepal_lab", 13, 10], ["global_open", 18, 6]] as const) {
+test("the registry compiles all 49 verified models with mapped language metadata", () => {
+  assert.equal(atlas.models.length, 49);
+  assert.equal(new Set(atlas.models.map(model => model.id)).size, 49);
+  for (const [scope, tts, stt] of [["nepal_lab", 14, 11], ["global_open", 18, 6]] as const) {
     const models = atlas.models.filter(model => model.scope === scope && model.status === "verified");
     assert.equal(models.filter(model => model.modality === "tts").length, tts);
     assert.equal(models.filter(model => model.modality === "stt" && model.sample === null).length, stt);
@@ -47,7 +47,7 @@ test("Kathmandu shares and district coverage match the census fixtures", () => {
   assert.equal(formatPct(rows.find(row => row.languageId === "nepa1254")!.proportion, 2), "61.07%");
   assert.equal(formatPct(rows.find(row => row.languageId === "newa1246")!.proportion, 2), "15.08%");
   const covered = getVerifiedLanguageSet(atlas.models, "nepal_lab", "stt");
-  for (const [slug, value] of Object.entries({ saptari: "3.4%", siraha: "3.6%", jajarkot: "98.7%" })) {
+  for (const [slug, value] of Object.entries({ doti: "10.0%", parsa: "11.5%", jajarkot: "99.8%" })) {
     assert.equal(formatPct(computeDistrictCoverage(districts.get(slug)!, covered).proportion), value);
   }
 });

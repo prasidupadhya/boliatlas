@@ -35,5 +35,22 @@
   "kulu1253": { "displayName": "Kulung", "nativeName": "कुलुङ", "script": "Devanagari", "family": "Sino-Tibetan" },
   "sunw1242": { "displayName": "Sunwar", "nativeName": "सुनुवार", "script": "Devanagari", "family": "Sino-Tibetan" },
   "bodo1269": { "displayName": "Bodo (Mech)", "nativeName": "मेचे", "script": "Devanagari", "family": "Sino-Tibetan" },
-  "marw1260": { "displayName": "Marwari", "nativeName": "मारवाडी", "script": "Devanagari", "family": "Indo-Aryan" }
+  "marw1260": { "displayName": "Marwari", "nativeName": "मारवाडी", "script": "Devanagari", "family": "Indo-Aryan" },
+  "kham1286": { "displayName": "Kham", "family": "Sino-Tibetan" },
+  "majh1253": { "displayName": "Majhi", "family": "Indo-Aryan" },
+  "than1259": { "displayName": "Thangmi (Thami)", "family": "Sino-Tibetan" },
+  "thul1246": { "displayName": "Thulung", "family": "Sino-Tibetan" },
+  "yakk1236": { "displayName": "Yakkha", "nativeName": "याक्खा", "script": "Devanagari", "family": "Sino-Tibetan" },
+  "west2415": { "displayName": "Western Tamang", "nativeName": "पश्चिम तामाङ", "script": "Devanagari", "family": "Sino-Tibetan" },
+  "dara1250": { "displayName": "Darai", "family": "Indo-Aryan" },
+  "yamp1242": { "displayName": "Yamphu", "nativeName": "याम्फु", "script": "Devanagari", "family": "Sino-Tibetan" },
+  "hela1238": { "displayName": "Yolmo (Hyolmo)", "nativeName": "ह्योल्मो", "script": "Devanagari", "family": "Sino-Tibetan" },
+  "juml1238": { "displayName": "Jumli", "family": "Indo-Aryan" },
+  "bote1238": { "displayName": "Bote", "family": "Indo-Aryan" },
+  "athp1241": { "displayName": "Athpariya", "family": "Sino-Tibetan" },
+  "nort2727": { "displayName": "Lohorung", "family": "Sino-Tibetan" },
+  "dhan1265": { "displayName": "Dewas Rai (Danuwar)", "family": "Indo-Aryan" },
+  "dang1277": { "displayName": "Dangaura-Khuna-Sonaha", "family": "Indo-Aryan" },
+  "kaga1252": { "displayName": "Kagate (Syuba)", "nativeName": "स्युबा", "script": "Devanagari", "family": "Sino-Tibetan" },
+  "lhom1239": { "displayName": "Lhomi", "nativeName": "ल्होमी", "script": "Devanagari", "family": "Sino-Tibetan" }
 }

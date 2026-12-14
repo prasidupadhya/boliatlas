@@ -982,7 +982,7 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
               <h3>Voices &amp; recognizers</h3>
               <ul>
                 <li>Nikit Hamal — Sakhiya (TTS, “Voice by Sakhiya”) &amp; Shrota (STT)</li>
-                <li>Ampixa Labs — TTS &amp; STT for Nepali, Nepal Bhasa, Limbu, Gurung, Bantawa, Dhimal</li>
+                <li>Ampixa Labs — Ampixa 37 (37 languages of Nepal, TTS &amp; STT), sanoTTS, Eka, Kala, Dua, Ratna, Rani</li>
                 <li>Naamche Labs — Swar (TTS) &amp; Kriti Telephony (STT)</li>
                 <li>HimalayaAI — Himalaya TTS &amp; Whisper Turbo (STT)</li>
                 <li>Kathmandu University ILPRL — Nwāchā Munā (STT)</li>
@@ -1128,7 +1128,7 @@ function HeroListen(props: { model: VoiceModelEntry; label: string; player: Play
 }
 
 function ModelLink(props: { model: VoiceModelEntry }): JSX.Element {
-  const demo = props.model.modality === "stt" && isLiveDemo(props.model);
+  const demo = (props.model.modality === "stt" && isLiveDemo(props.model)) || /ampixa\.com\/playground\//.test(props.model.modelUrl);
   const label = demo ? "Live demo" : "Model page";
   return (
     <a
