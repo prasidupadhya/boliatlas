@@ -717,15 +717,12 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
                     value={slug ?? ""}
                     onChange={(e) => select(e.currentTarget.value === "" ? null : e.currentTarget.value)}
                   >
-                    <option value="">All Nepal (77 districts)</option>
-                    {alphabetical.map((d) => {
-                      const c = districtCoverage.get(d.slug);
-                      return (
-                        <option key={d.slug} value={d.slug}>
-                          {d.name} — {c === undefined ? "" : pctLabel(c)}
-                        </option>
-                      );
-                    })}
+                    <option value="">All Nepal</option>
+                    {alphabetical.map((d) => (
+                      <option key={d.slug} value={d.slug}>
+                        {d.name}
+                      </option>
+                    ))}
                   </select>
                   <ChevronIcon />
                 </span>
