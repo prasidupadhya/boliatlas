@@ -3,9 +3,10 @@ import type { ComponentChildren, JSX } from "preact";
 import { AudioController, IDLE_AUDIO, type AudioSnapshot } from "./audio.js";
 import {
   buildLanguageLookup,
-  computeDistrictCoverage,
-  computeNationalCoverage,
+  computeDualDistrictCoverage,
+  computeDualNationalCoverage,
   formatPct,
+  getDualLanguageStatus,
   getLanguageCoverageStatus,
   getVerifiedLanguageSet,
 } from "./coverage.js";
@@ -16,7 +17,9 @@ import type {
   LanguageCoverageStatus,
   LanguageMeta,
   MapBundle,
+  MapModalityMode,
   ModelAvailability,
+  ModelModality,
   VoiceModelEntry,
 } from "./types.js";
 import { CountUp } from "./CountUp.js";
@@ -33,7 +36,6 @@ export interface AppProps {
 const REPO_URL = "https://github.com/prasidupadhya/boliatlas";
 const MODELS_FILE_URL = `${REPO_URL}/blob/main/data/models.json`;
 const COLLAPSED_ROWS = 12;
-const COVERAGE_CLASSES = 10;
 const LEGEND_TICKS = [0, 25, 50, 75, 100] as const;
 
 const PROVINCES: Record<DistrictRecord["province"], string> = {
@@ -65,6 +67,18 @@ const FILTER_OPTIONS: readonly GlidePillOption<CoverageFilter>[] = [
     title: "Adds international open-source models covering Nepal's languages",
   },
 ];
+
+const MODE_OPTIONS: readonly GlidePillOption<MapModalityMode>[] = [
+  { key: "both", label: "Both", title: "Text to Speech and Speech Recognition together" },
+  { key: "tts", label: "TTS", title: "Text to Speech: models that speak a language" },
+  { key: "stt", label: "STT", title: "Speech Recognition: models that transcribe a language" },
+];
+
+const MODALITY_NAME: Record<ModelModality, string> = {
+  tts: "Text to Speech",
+  stt: "Speech Recognition",
+};
+const MODALITIES: readonly ModelModality[] = ["tts", "stt"];
 
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
@@ -101,37 +115,83 @@ function Equalizer(props: { active: boolean }): JSX.Element {
 }
 
 type ScopedRow = Readonly<{ lang: LanguageMeta; proportion: number }>;
-type Silent = Readonly<{ languageId: string; proportion: number }> | null;
-type DistrictCov = Readonly<{ proportion: number; topSilent: Silent }>;
-type CoverageClass = Readonly<{ id: string; fill: string; hatch: number }>;
+type DualCov = ReturnType<typeof computeDualDistrictCoverage>;
+type Contribute = Readonly<{ lang: LanguageMeta; modality: ModelModality }>;
+type OnContribute = (lang: LanguageMeta, modality: ModelModality) => void;
 type Player = Readonly<{
   audio: AudioSnapshot;
   onToggle: (model: VoiceModelEntry) => void;
   onSeek: (model: VoiceModelEntry, fraction: number) => void;
   onStop: () => void;
 }>;
+type RGB = readonly [number, number, number];
 
-const SILENT = [0xe6, 0xe2, 0xd8] as const;
-const CRIMSON = [0xc8, 0x10, 0x2e] as const;
+const SILENT: RGB = [0xe6, 0xe2, 0xd8];
+const CRIMSON: RGB = [0xc8, 0x10, 0x2e];
+const BLUE: RGB = [0x00, 0x38, 0x93];
+const PLUM: RGB = [0x5c, 0x1b, 0x6a];
 
-function mix(t: number): string {
-  const c = SILENT.map((p, i) => Math.round(p + ((CRIMSON[i] ?? p) - p) * t));
+function lerp(a: RGB, b: RGB, t: number): RGB {
+  return [0, 1, 2].map((i) => Math.round(a[i]! + (b[i]! - a[i]!) * t)) as unknown as RGB;
+}
+
+function hex(c: RGB): string {
   return `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 }
 
-/** Ten classes: 0–10% is hatched warm grey, 90–100% is full Simrik crimson. */
-const CLASSES: readonly CoverageClass[] = Array.from({ length: COVERAGE_CLASSES }, (_, i) => {
-  const t = i / (COVERAGE_CLASSES - 1);
-  return {
-    id: i === 0 ? "silent-hatch" : `cov-${i}`,
-    fill: mix(i === 0 ? 0 : 0.1 + 0.9 * t),
-    hatch: i === 0 ? 0.3 : Math.max(0, 0.18 * (1 - t * 1.6)),
-  };
-});
+/** Ten classes: 0–10% stays hatched warm paper, 90–100% is the full ink of the modality. */
+function level(p: number): number {
+  return Math.max(0, Math.min(9, Math.floor(p * 10)));
+}
 
-function classFor(proportion: number): CoverageClass {
-  const i = Math.min(COVERAGE_CLASSES - 1, Math.floor(proportion * COVERAGE_CLASSES));
-  return CLASSES[i] ?? (CLASSES[0] as CoverageClass);
+function strength(i: number): number {
+  return i === 0 ? 0 : 0.1 + (0.9 * i) / 9;
+}
+
+function hatchFor(i: number): number {
+  return i === 0 ? 0.3 : Math.max(0, 0.18 * (1 - (i / 9) * 1.6));
+}
+
+/**
+ * Bivariate fill: intensity follows the share reached by either modality; hue starts at plum
+ * (balanced) and leans toward crimson (TTS ahead) or blue (STT ahead) with the size of the gap.
+ */
+function districtPaint(c: DualCov, mode: MapModalityMode): Readonly<{ fill: string; hatch: number; pct: number }> {
+  if (mode !== "both") {
+    const pct = mode === "tts" ? c.ttsProportion : c.sttProportion;
+    const i = level(pct);
+    return { fill: hex(lerp(SILENT, mode === "tts" ? CRIMSON : BLUE, strength(i))), hatch: hatchFor(i), pct };
+  }
+  const gap = c.ttsProportion - c.sttProportion;
+  const lean = Math.sqrt(Math.min(1, Math.max(0, (Math.abs(gap) - 0.02) / 0.35)));
+  const hue = lerp(PLUM, gap > 0 ? CRIMSON : BLUE, lean);
+  const i = level(c.eitherProportion);
+  return { fill: hex(lerp(SILENT, hue, strength(i))), hatch: hatchFor(i), pct: c.eitherProportion };
+}
+
+function modeShare(c: DualCov, mode: MapModalityMode): number {
+  return mode === "both" ? c.eitherProportion : mode === "tts" ? c.ttsProportion : c.sttProportion;
+}
+
+function modeSilent(c: DualCov, mode: MapModalityMode) {
+  return mode === "both" ? c.topSilentBoth : mode === "tts" ? c.topSilentTts : c.topSilentStt;
+}
+
+const RAMP = Array.from({ length: 10 }, (_, i) => i);
+const BOTH_KEY = [
+  ["Silent", ""],
+  ["TTS ahead", hex(CRIMSON)],
+  ["STT ahead", hex(BLUE)],
+  ["Both covered", hex(PLUM)],
+] as const;
+
+/** Browser-runnable pages (GitHub Pages, hosted utilities, Spaces) read as live demos. */
+function isLiveDemo(model: VoiceModelEntry): boolean {
+  return !/huggingface\.co\/(?!spaces\/)/.test(model.modelUrl);
+}
+
+function Dot(props: { modality: ModelModality; off?: boolean }): JSX.Element {
+  return <i class={`dot dot-${props.modality}${props.off ? " is-off" : ""}`} aria-hidden="true" />;
 }
 
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
@@ -277,49 +337,53 @@ function slugifyId(input: string): string {
 
 export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX.Element {
   const [filter, setFilter] = useState<CoverageFilter>("nepal_lab");
+  const [mapMode, setMapMode] = useState<MapModalityMode>("both");
   const [slug, setSlug] = useState<string | null>(initialDistrictSlug);
   const [hoverSlug, setHoverSlug] = useState<string | null>(null);
   const [audio, setAudio] = useState<AudioSnapshot>(IDLE_AUDIO);
   const [filterInfoOpen, setFilterInfoOpen] = useState(false);
-  const [contributeLang, setContributeLang] = useState<LanguageMeta | null>(null);
+  const [contribute, setContribute] = useState<Contribute | null>(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
-  const lastContributeRef = useRef<LanguageMeta | null>(null);
-  if (contributeLang !== null) lastContributeRef.current = contributeLang;
+  const lastContributeRef = useRef<Contribute | null>(null);
+  if (contribute !== null) lastContributeRef.current = contribute;
   const filterPopoverAnim = useAnimatedOpen(filterInfoOpen, 170);
-  const contributeAnim = useAnimatedOpen(contributeLang !== null, 190);
+  const contributeAnim = useAnimatedOpen(contribute !== null, 190);
   const tooltipRef = useRef<HTMLDivElement>(null);
   const mapWrapRef = useRef<HTMLDivElement>(null);
   const filterWrapRef = useRef<HTMLDivElement>(null);
   const sourcesRef = useRef<HTMLElement>(null);
   const controllerRef = useRef<AudioController | null>(null);
+  const onContribute: OnContribute = (lang, modality) => setContribute({ lang, modality });
 
   const languages = useMemo(() => buildLanguageLookup(atlas.languages), [atlas]);
   const districtsBySlug = useMemo(() => new Map(atlas.districts.map((d) => [d.slug, d])), [atlas]);
   const geoBySlug = useMemo(() => new Map(map.districts.map((g) => [g.slug, g])), [map]);
   const validSlugs = useMemo(() => new Set(districtsBySlug.keys()), [districtsBySlug]);
-  const covered = useMemo(() => getVerifiedLanguageSet(atlas.models, filter), [atlas, filter]);
-  const national = useMemo(() => computeNationalCoverage(atlas, filter), [atlas, filter]);
+  const ttsCovered = useMemo(() => getVerifiedLanguageSet(atlas.models, filter, "tts"), [atlas, filter]);
+  const sttCovered = useMemo(() => getVerifiedLanguageSet(atlas.models, filter, "stt"), [atlas, filter]);
+  const national = useMemo(() => computeDualNationalCoverage(atlas, filter), [atlas, filter]);
   const districtCoverage = useMemo(
-    () => new Map(atlas.districts.map((d) => [d.slug, computeDistrictCoverage(d, covered)])),
-    [atlas, covered],
+    () => new Map(atlas.districts.map((d) => [d.slug, computeDualDistrictCoverage(d, ttsCovered, sttCovered)])),
+    [atlas, ttsCovered, sttCovered],
   );
   const alphabetical = useMemo(() => [...atlas.districts].sort((a, b) => a.name.localeCompare(b.name)), [atlas]);
-  const voiced = useMemo(
-    () => atlas.languages.filter((l) => covered.has(l.id)).sort((a, b) => a.nationalRank - b.nationalRank),
-    [atlas, covered],
-  );
+  const byRank = useMemo(() => [...atlas.languages].sort((a, b) => a.nationalRank - b.nationalRank), [atlas]);
   // The most spoken mother tongue and its first cleared clip power the hero "Listen" action.
   const lead = useMemo(() => {
-    const lang = [...atlas.languages].sort((a, b) => a.nationalRank - b.nationalRank)[0];
+    const lang = byRank[0];
     if (lang === undefined) return null;
-    const status = getLanguageCoverageStatus(atlas.models, lang.id, filter);
+    const status = getLanguageCoverageStatus(atlas.models, lang.id, filter, "tts");
     const model = status.kind === "playable" ? status.playableModels[0] : undefined;
     return model === undefined ? null : { lang, model };
-  }, [atlas, filter]);
+  }, [atlas, byRank, filter]);
 
   const district = slug === null ? null : districtsBySlug.get(slug) ?? null;
   const scopeCoverage = district === null ? null : districtCoverage.get(district.slug) ?? null;
-  const headlinePct = scopeCoverage?.proportion ?? national.proportion;
+  const tts = scopeCoverage?.ttsProportion ?? national.tts.proportion;
+  const stt = scopeCoverage?.sttProportion ?? national.stt.proportion;
+  const either = scopeCoverage?.eitherProportion ?? national.eitherProportion;
+  const focus = mapMode === "stt" ? stt : tts;
+  const nationalFocus = mapMode === "stt" ? national.stt.proportion : national.tts.proportion;
 
   // Browser back/forward keeps the selection in step with the URL.
   useEffect(() => {
@@ -411,27 +475,26 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
   }
 
   const scopedRows: readonly ScopedRow[] = useMemo(() => {
-    if (district === null) {
-      return [...atlas.languages]
-        .sort((a, b) => a.nationalRank - b.nationalRank)
-        .map((lang) => ({ lang, proportion: lang.nationalProportion }));
-    }
+    if (district === null) return byRank.map((lang) => ({ lang, proportion: lang.nationalProportion }));
     const rows: ScopedRow[] = [];
     for (const row of [...district.languages].sort((a, b) => a.rank - b.rank)) {
       const lang = languages.get(row.languageId);
       if (lang !== undefined && row.proportion > 0) rows.push({ lang, proportion: row.proportion });
     }
     return rows;
-  }, [atlas, district, languages]);
+  }, [byRank, district, languages]);
 
   const hovered = hoverSlug === null ? null : districtsBySlug.get(hoverSlug) ?? null;
   const hoveredCoverage = hovered === null ? null : districtCoverage.get(hovered.slug) ?? null;
+  const hoveredSilent = hoveredCoverage === null ? null : modeSilent(hoveredCoverage, mapMode);
   const hoverGeo = hoverSlug === null || hoverSlug === slug ? null : geoBySlug.get(hoverSlug) ?? null;
   const selectedGeo = slug === null ? null : geoBySlug.get(slug) ?? null;
-  const voiceWord = filter === "nepal_lab" ? "a verified Nepali-lab AI voice" : "a verified open AI voice";
+  const who = filter === "nepal_lab" ? "Nepali-lab AI" : "open AI";
   const scopeName = district === null ? "Nepal" : district.name;
   const districtLangs = scopedRows.filter((r) => r.lang.id !== "Unknown");
-  const districtVoiced = districtLangs.filter((r) => covered.has(r.lang.id)).length;
+  const ttsCount = districtLangs.filter((r) => ttsCovered.has(r.lang.id)).length;
+  const sttCount = districtLangs.filter((r) => sttCovered.has(r.lang.id)).length;
+  const langTotal = district === null ? atlas.officialCensusMotherTonguesCount : districtLangs.length;
   const goHome = (e: MouseEvent): void => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
@@ -440,12 +503,17 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
 
   const topSilentNational = useMemo(
     () =>
-      [...atlas.languages]
-        .filter((l) => l.id !== "Unknown" && !covered.has(l.id))
-        .sort((a, b) => a.nationalRank - b.nationalRank)[0] ?? null,
-    [atlas, covered],
+      byRank.find(
+        (l) =>
+          l.id !== "Unknown" &&
+          (mapMode !== "stt" ? !ttsCovered.has(l.id) : true) &&
+          (mapMode !== "tts" ? !sttCovered.has(l.id) : true),
+      ) ?? null,
+    [byRank, mapMode, ttsCovered, sttCovered],
   );
   const verifiedDate = atlas.generatedAt.slice(0, 10);
+  const pctLabel = (c: DualCov): string =>
+    mapMode === "both" ? `TTS ${formatPct(c.ttsProportion)} · STT ${formatPct(c.sttProportion)}` : formatPct(modeShare(c, mapMode));
 
   return (
     <div class="atlas">
@@ -467,12 +535,12 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
                 options={FILTER_OPTIONS}
                 value={filter}
                 onChange={setFilter}
-                ariaLabel="Which voices count"
+                ariaLabel="Which models count"
               />
               <button
                 type="button"
                 class="filter-help"
-                aria-label="Explain voice filter options"
+                aria-label="Explain model filter options"
                 aria-expanded={filterInfoOpen}
                 aria-controls="filter-popover"
                 onClick={() => setFilterInfoOpen(!filterInfoOpen)}
@@ -485,10 +553,10 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
                   class="filter-popover"
                   data-state={filterPopoverAnim.state}
                   role="region"
-                  aria-label="Voice filter guide"
+                  aria-label="Model filter guide"
                 >
                   <div class="filter-popover-head">
-                    <strong>Voice filter</strong>
+                    <strong>Which models count</strong>
                     <button
                       type="button"
                       class="icon-close"
@@ -500,17 +568,29 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
                   </div>
                   <dl class="filter-defs">
                     <div>
+                      <dt>
+                        <Dot modality="tts" /> Text to Speech (TTS)
+                      </dt>
+                      <dd>Models that speak a language aloud.</dd>
+                    </div>
+                    <div>
+                      <dt>
+                        <Dot modality="stt" /> Speech Recognition (STT)
+                      </dt>
+                      <dd>Models that turn spoken language into text.</dd>
+                    </div>
+                    <div>
                       <dt>Nepali Labs</dt>
                       <dd>
-                        Speech models built by Nepali teams and researchers (Ampixa Labs, Sakhiya, Naamche Labs,
-                        HimalayaAI).
+                        Built by Nepali teams and researchers: Sakhiya &amp; Shrota, Ampixa, Naamche, HimalayaAI,
+                        KU ILPRL, AI Lab and more.
                       </dd>
                     </div>
                     <div>
                       <dt>Global Open</dt>
                       <dd>
-                        Includes Nepali Labs plus international open-source models covering Nepal&apos;s languages
-                        (Meta MMS-TTS, AI4Bharat Indic Parler-TTS).
+                        Nepali Labs plus international open models: Meta MMS, AI4Bharat, Bodhan AI, OpenAI Whisper
+                        and ARTPARK-IISc.
                       </dd>
                     </div>
                   </dl>
@@ -531,208 +611,265 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
         {/* Hero: the claim, three quiet figures, one clip */}
         <section class="hero shell" aria-labelledby="hero-title">
           <div class="hero-text">
-            <h1 id="hero-title" class="claim">
-              <CountUp class="headline-pct" to={headlinePct * 100} decimals={1} suffix="%" />
+            <h1 id="hero-title" class="claim" data-mode={mapMode}>
+              {MODALITIES.map((m) => (
+                <span key={m} class={`fig fig-${m}`} hidden={mapMode !== "both" && mapMode !== m}>
+                  <span class="fig-label">
+                    <Dot modality={m} />
+                    {m.toUpperCase()}
+                  </span>
+                  <CountUp class="headline-pct" to={(m === "tts" ? tts : stt) * 100} decimals={1} suffix="%" />
+                </span>
+              ))}
               <span class="claim-rest">
-                of {scopeName} has a mother tongue with {voiceWord}
+                of {scopeName} has a mother tongue {who} can{" "}
+                {mapMode === "both" ? (
+                  <>
+                    <b class="t-tts">speak</b> and <b class="t-stt">hear</b>
+                  </>
+                ) : mapMode === "tts" ? (
+                  <>
+                    <b class="t-tts">speak</b> — Text to Speech
+                  </>
+                ) : (
+                  <>
+                    <b class="t-stt">hear</b> — Speech Recognition
+                  </>
+                )}
               </span>
             </h1>
             <ul class="metrics num">
-              {district === null ? (
-                <li>
-                  <strong>{compact.format(national.coveredSpeakersEstimate)}</strong> of{" "}
-                  {compact.format(atlas.nationalCensusPopulation2021)} speakers
-                </li>
+              {mapMode === "both" ? (
+                <>
+                  <li>
+                    TTS · <strong>{district === null ? national.tts.coveredLanguageCount : ttsCount}</strong> of{" "}
+                    {langTotal} languages
+                  </li>
+                  <li>
+                    STT · <strong>{district === null ? national.stt.coveredLanguageCount : sttCount}</strong> of{" "}
+                    {langTotal} languages
+                  </li>
+                  <li>
+                    <strong>
+                      <CountUp to={(1 - either) * 100} decimals={1} suffix="%" />
+                    </strong>{" "}
+                    silent in both
+                  </li>
+                </>
               ) : (
-                <li>
-                  <strong>{signedPts(headlinePct - national.proportion)}</strong> vs Nepal
-                </li>
+                <>
+                  {district === null ? (
+                    <li>
+                      <strong>{compact.format(focus * atlas.nationalCensusPopulation2021)}</strong> of{" "}
+                      {compact.format(atlas.nationalCensusPopulation2021)} speakers
+                    </li>
+                  ) : (
+                    <li>
+                      <strong>{signedPts(focus - nationalFocus)}</strong> vs Nepal
+                    </li>
+                  )}
+                  <li>
+                    <strong>
+                      <CountUp
+                        to={
+                          district === null
+                            ? national[mapMode].coveredLanguageCount
+                            : mapMode === "tts"
+                              ? ttsCount
+                              : sttCount
+                        }
+                      />
+                    </strong>{" "}
+                    of {langTotal} languages
+                  </li>
+                  <li>
+                    <strong>
+                      <CountUp to={(1 - focus) * 100} decimals={1} suffix="%" />
+                    </strong>{" "}
+                    silent
+                  </li>
+                </>
               )}
-              <li>
-                <strong>
-                  <CountUp to={district === null ? national.coveredLanguageCount : districtVoiced} />
-                </strong>{" "}
-                of {district === null ? atlas.officialCensusMotherTonguesCount : districtLangs.length} languages
-              </li>
-              <li>
-                <strong>
-                  <CountUp to={(1 - headlinePct) * 100} decimals={1} suffix="%" />
-                </strong>{" "}
-                silent
-              </li>
             </ul>
             <p class="filter-note">
               {filter === "nepal_lab"
-                ? "Nepali Labs: Ampixa, Sakhiya, Naamche & HimalayaAI — switch to Global Open for Meta MMS & AI4Bharat."
-                : "Global Open: Nepali Labs plus Meta MMS-TTS & AI4Bharat Indic Parler-TTS open-source checkpoints."}
+                ? "Nepali Labs: TTS by Sakhiya, Ampixa, Naamche & HimalayaAI · STT by Shrota, Ampixa, KU ILPRL, AI Lab & more."
+                : "Global Open: Nepali Labs plus Meta MMS, AI4Bharat, Bodhan AI, OpenAI Whisper & ARTPARK-IISc open checkpoints."}
             </p>
           </div>
           {lead !== null && <HeroListen model={lead.model} label={shortName(lead.lang, lead.lang.id)} player={player} />}
         </section>
 
         {/* The atlas: same canvas, hairlines only */}
-        <section id="atlas-map" class="atlas-map shell" aria-label="Voice coverage map">
-              <div class="scope-bar">
-                <div class="scope">
-                  {district === null ? (
-                    <>
-                      <h2 class="scope-name">All Nepal</h2>
-                      <span class="scope-meta">77 districts · 7 provinces</span>
-                    </>
-                  ) : (
-                    <>
-                      <button type="button" class="back-link" onClick={() => select(null)}>
-                        <ArrowLeftIcon />
-                        All Nepal
-                      </button>
-                      <h2 class="scope-name">{district.name}</h2>
-                      <span class="scope-meta">
-                        {PROVINCES[district.province]} Province · HQ {titleCase(district.hq)}
-                      </span>
-                    </>
-                  )}
-                </div>
-                <div class="picker">
-                  <label for="district-select">District</label>
-                  <span class="select-wrap">
-                    <select
-                      id="district-select"
-                      name="district"
-                      value={slug ?? ""}
-                      onChange={(e) => select(e.currentTarget.value === "" ? null : e.currentTarget.value)}
-                    >
-                      <option value="">All Nepal (77 districts)</option>
-                      {alphabetical.map((d) => (
+        <section id="atlas-map" class="atlas-map shell" aria-label="Speech coverage map">
+          <div class="scope-bar">
+            <div class="scope">
+              {district === null ? (
+                <>
+                  <h2 class="scope-name">All Nepal</h2>
+                  <span class="scope-meta">77 districts · 7 provinces</span>
+                </>
+              ) : (
+                <>
+                  <button type="button" class="back-link" onClick={() => select(null)}>
+                    <ArrowLeftIcon />
+                    All Nepal
+                  </button>
+                  <h2 class="scope-name">{district.name}</h2>
+                  <span class="scope-meta">
+                    {PROVINCES[district.province]} Province · HQ {titleCase(district.hq)}
+                  </span>
+                </>
+              )}
+            </div>
+            <div class="scope-tools">
+              <div class="mode-switch" data-mode={mapMode}>
+                <GlidePillTabs options={MODE_OPTIONS} value={mapMode} onChange={setMapMode} ariaLabel="Map modality" />
+              </div>
+              <div class="picker">
+                <label for="district-select">District</label>
+                <span class="select-wrap">
+                  <select
+                    id="district-select"
+                    name="district"
+                    value={slug ?? ""}
+                    onChange={(e) => select(e.currentTarget.value === "" ? null : e.currentTarget.value)}
+                  >
+                    <option value="">All Nepal (77 districts)</option>
+                    {alphabetical.map((d) => {
+                      const c = districtCoverage.get(d.slug);
+                      return (
                         <option key={d.slug} value={d.slug}>
-                          {d.name} — {formatPct(districtCoverage.get(d.slug)?.proportion ?? 0)}
+                          {d.name} — {c === undefined ? "" : pctLabel(c)}
                         </option>
-                      ))}
-                    </select>
-                    <ChevronIcon />
-                  </span>
-                </div>
+                      );
+                    })}
+                  </select>
+                  <ChevronIcon />
+                </span>
               </div>
+            </div>
+          </div>
 
-              <div class="map-wrap" ref={mapWrapRef} onMouseMove={moveTooltip} onMouseLeave={() => setHoverSlug(null)}>
-                <svg
-                  class="map"
-                  viewBox={map.viewBox}
-                  width={map.width}
-                  height={map.height}
-                  role="group"
-                  aria-label="Map of Nepal's 77 districts, shaded by voice coverage"
-                >
-                  <defs>
-                    <pattern
-                      id="hatch-ink"
-                      width="6"
-                      height="6"
-                      patternUnits="userSpaceOnUse"
-                      patternTransform="rotate(45)"
-                    >
-                      <line x1="0" y1="0" x2="0" y2="6" stroke="#111110" stroke-width="1.1" />
-                    </pattern>
-                    {CLASSES.map((c) => (
-                      <pattern
-                        key={c.id}
-                        id={c.id}
-                        width="6"
-                        height="6"
-                        patternUnits="userSpaceOnUse"
-                        patternTransform="rotate(45)"
-                      >
-                        <rect width="6" height="6" fill={c.fill} />
-                        {c.hatch > 0 && (
-                          <line x1="0" y1="0" x2="0" y2="6" stroke="#111110" stroke-width="1.1" opacity={c.hatch} />
-                        )}
-                      </pattern>
-                    ))}
-                  </defs>
-                  {map.districts.map((g) => {
-                    const rec = districtsBySlug.get(g.slug);
-                    const pct = districtCoverage.get(g.slug)?.proportion ?? 0;
-                    const cls = classFor(pct);
-                    const name = rec?.name ?? g.slug;
-                    return (
-                      <g key={g.slug}>
-                        <path
-                          id={`d-${g.slug}`}
-                          class={g.slug === slug ? "district is-selected" : "district"}
-                          d={g.d}
-                          style={{ fill: cls.fill }}
-                          data-district-slug={g.slug}
-                          data-district-id={g.id}
-                          role="button"
-                          tabIndex={0}
-                          aria-label={`${name}: ${formatPct(pct)} covered`}
-                          aria-pressed={g.slug === slug}
-                          onClick={() => select(g.slug)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              select(g.slug);
-                            }
-                          }}
-                          onMouseEnter={() => setHoverSlug(g.slug)}
-                        />
-                        <path
-                          class="district-hatch"
-                          d={g.d}
-                          style={{ opacity: cls.hatch }}
-                          aria-hidden="true"
-                        />
-                      </g>
-                    );
-                  })}
-                  {hoverGeo !== null && <path d={hoverGeo.d} class="district-hover" aria-hidden="true" />}
-                  {selectedGeo !== null && <path d={selectedGeo.d} class="district-outline" aria-hidden="true" />}
-                </svg>
-                <div class="tooltip" ref={tooltipRef} hidden={hovered === null} aria-hidden="true">
-                  {hovered !== null && hoveredCoverage !== null && (
-                    <>
-                      <span class="tip-head">
-                        <strong>{hovered.name}</strong>
-                        <span class="num">{formatPct(hoveredCoverage.proportion)}</span>
+          <div class="map-wrap" ref={mapWrapRef} onMouseMove={moveTooltip} onMouseLeave={() => setHoverSlug(null)}>
+            <svg
+              class="map"
+              viewBox={map.viewBox}
+              width={map.width}
+              height={map.height}
+              role="group"
+              aria-label="Map of Nepal's 77 districts, shaded by speech model coverage"
+            >
+              <defs>
+                <pattern id="hatch-ink" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <line x1="0" y1="0" x2="0" y2="6" stroke="#111110" stroke-width="1.1" />
+                </pattern>
+              </defs>
+              {map.districts.map((g) => {
+                const rec = districtsBySlug.get(g.slug);
+                const c = districtCoverage.get(g.slug);
+                const paint = c === undefined ? { fill: hex(SILENT), hatch: 0.3 } : districtPaint(c, mapMode);
+                const name = rec?.name ?? g.slug;
+                return (
+                  <g key={g.slug}>
+                    <path
+                      id={`d-${g.slug}`}
+                      class={g.slug === slug ? "district is-selected" : "district"}
+                      d={g.d}
+                      style={{ fill: paint.fill }}
+                      data-district-slug={g.slug}
+                      data-district-id={g.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${name}: ${c === undefined ? "" : pctLabel(c)} covered`}
+                      aria-pressed={g.slug === slug}
+                      onClick={() => select(g.slug)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          select(g.slug);
+                        }
+                      }}
+                      onMouseEnter={() => setHoverSlug(g.slug)}
+                    />
+                    <path class="district-hatch" d={g.d} style={{ opacity: paint.hatch }} aria-hidden="true" />
+                  </g>
+                );
+              })}
+              {hoverGeo !== null && <path d={hoverGeo.d} class="district-hover" aria-hidden="true" />}
+              {selectedGeo !== null && <path d={selectedGeo.d} class="district-outline" aria-hidden="true" />}
+            </svg>
+            <div class="tooltip" ref={tooltipRef} hidden={hovered === null} aria-hidden="true">
+              {hovered !== null && hoveredCoverage !== null && (
+                <>
+                  <span class="tip-head">
+                    <strong>{hovered.name}</strong>
+                    {mapMode !== "both" && <span class="num">{formatPct(modeShare(hoveredCoverage, mapMode))}</span>}
+                  </span>
+                  {mapMode === "both" &&
+                    MODALITIES.map((m) => (
+                      <span key={m} class="tip-row">
+                        <Dot modality={m} />
+                        <span>{MODALITY_NAME[m]}</span>
+                        <span class="num">
+                          {formatPct(m === "tts" ? hoveredCoverage.ttsProportion : hoveredCoverage.sttProportion)}
+                        </span>
                       </span>
-                      <span class="tip-meta">{PROVINCES[hovered.province]} Province</span>
-                      {hoveredCoverage.topSilent !== null && (
-                        <span class="tip-silent">
-                          Top silent:{" "}
-                          {shortName(
-                            languages.get(hoveredCoverage.topSilent.languageId),
-                            hoveredCoverage.topSilent.languageId,
-                          )}{" "}
-                          <span class="num">{formatPct(hoveredCoverage.topSilent.proportion)}</span>
-                        </span>
-                      )}
-                    </>
-                  )}
-                </div>
-              </div>
-
-              <div class="map-foot">
-                <figure class="legend" aria-label="Legend: share of residents whose mother tongue has a voice">
-                  <span class="legend-end">Silent</span>
-                  <span class="legend-scale">
-                    <span class="legend-ramp" aria-hidden="true">
-                      {CLASSES.map((c) => (
-                        <svg key={c.id} viewBox="0 0 24 10" preserveAspectRatio="none">
-                          <rect width="24" height="10" fill={`url(#${c.id})`} />
-                        </svg>
-                      ))}
-                    </span>
-                    <span class="legend-ticks num">
-                      {LEGEND_TICKS.map((t) => (
-                        <span key={t} style={{ left: `${t}%` }}>
-                          {t}%
-                        </span>
-                      ))}
-                    </span>
+                    ))}
+                  <span class="tip-meta">
+                    {PROVINCES[hovered.province]} Province
+                    {mapMode !== "both" && ` · ${MODALITY_NAME[mapMode]}`}
                   </span>
-                  <span class="legend-end">Covered</span>
-                </figure>
-                <p class="credit-line">Nepal 2020 official 77-district boundary · Census 2021</p>
-              </div>
+                  {hoveredSilent !== null && (
+                    <span class="tip-silent">
+                      Top silent: {shortName(languages.get(hoveredSilent.languageId), hoveredSilent.languageId)}{" "}
+                      <span class="num">{formatPct(hoveredSilent.proportion)}</span>
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+
+          <div class="map-foot">
+            {mapMode === "both" ? (
+              <figure class="legend legend-both" aria-label="Legend: which modality covers more residents">
+                {BOTH_KEY.map(([label, color]) => (
+                  <span key={label} class="key">
+                    <i class={color === "" ? "chip is-silent" : "chip"} style={color === "" ? undefined : { background: color }} />
+                    {label}
+                  </span>
+                ))}
+              </figure>
+            ) : (
+              <figure
+                class="legend"
+                aria-label={`Legend: share of residents whose mother tongue has a ${MODALITY_NAME[mapMode]} model`}
+              >
+                <span class="legend-end">Silent</span>
+                <span class="legend-scale">
+                  <span class="legend-ramp" aria-hidden="true">
+                    {RAMP.map((i) => (
+                      <i
+                        key={i}
+                        class={i === 0 ? "chip is-silent" : "chip"}
+                        style={{ background: i === 0 ? undefined : hex(lerp(SILENT, mapMode === "tts" ? CRIMSON : BLUE, strength(i))) }}
+                      />
+                    ))}
+                  </span>
+                  <span class="legend-ticks num">
+                    {LEGEND_TICKS.map((t) => (
+                      <span key={t} style={{ left: `${t}%` }}>
+                        {t}%
+                      </span>
+                    ))}
+                  </span>
+                </span>
+                <span class="legend-end">{mapMode.toUpperCase()}</span>
+              </figure>
+            )}
+            <p class="credit-line">Nepal 2020 official 77-district boundary · Census 2021</p>
+          </div>
         </section>
 
         {/* Ledger and context rail: right below the map so district clicks lead directly to its languages */}
@@ -743,7 +880,8 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
                 <div class="section-head">
                   <h2>Mother tongues of {scopeName}</h2>
                   <p class="section-note num">
-                    {districtLangs.length} languages · {districtVoiced} voiced
+                    {districtLangs.length} languages · <Dot modality="tts" /> {ttsCount} TTS · <Dot modality="stt" />{" "}
+                    {sttCount} STT
                   </p>
                 </div>
                 <LanguageTable
@@ -751,8 +889,9 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
                   rows={districtLangs}
                   models={atlas.models}
                   filter={filter}
+                  defaultTab={mapMode === "stt" ? "stt" : "tts"}
                   player={player}
-                  onContribute={setContributeLang}
+                  onContribute={onContribute}
                 />
               </div>
             </div>
@@ -761,30 +900,31 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
                 <NationalRail
                   districts={alphabetical}
                   coverage={districtCoverage}
+                  mode={mapMode}
                   languages={languages}
                   topSilent={topSilentNational}
                   onSelect={select}
-                  onContribute={setContributeLang}
+                  onContribute={onContribute}
                 />
               ) : (
                 <DistrictRail
                   district={district}
-                  proportion={scopeCoverage.proportion}
-                  nationalProportion={national.proportion}
-                  topSilent={scopeCoverage.topSilent}
+                  coverage={scopeCoverage}
+                  national={{ tts: national.tts.proportion, stt: national.stt.proportion }}
+                  mode={mapMode}
                   languages={languages}
                   filter={filter}
                   shareUrl={`${siteUrl.replace(/\/+$/, "")}/${district.slug}`}
                   onReset={() => select(null)}
-                  onContribute={setContributeLang}
+                  onContribute={onContribute}
                 />
               )}
             </aside>
           </div>
         </section>
 
-        {/* Pitch-black voice gallery */}
-        <VoiceStrip key={filter} voiced={voiced} models={atlas.models} filter={filter} player={player} />
+        {/* Pitch-black gallery: voices that speak, then models that listen */}
+        <VoiceRoom key={filter} languages={byRank} models={atlas.models} filter={filter} player={player} />
 
         {/* Village landscape with the invitation card */}
         <section class="exhibit" aria-labelledby="invite-title">
@@ -793,9 +933,9 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
             <h2 id="invite-title">
               <span class="num">{atlas.officialCensusMotherTonguesCount}</span> mother tongues, one homeland.
             </h2>
-            <p>One pull request to data/models.json turns a silent district crimson.</p>
+            <p>One pull request to data/models.json turns a silent district crimson or blue.</p>
             <a class="pill pill-paper" href={MODELS_FILE_URL} rel="noopener" target="_blank">
-              Contribute a Voice
+              Contribute a Model
             </a>
             <p class="notch-foot" aria-hidden="true">
               Rural Nepal · Census 2021
@@ -823,22 +963,24 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
               </ul>
             </div>
             <div>
-              <h3>Voices</h3>
+              <h3>Voices &amp; recognizers</h3>
               <ul>
-                <li>Sakhiya, Nikit Hamal — “Voice by Sakhiya”</li>
-                <li>Ampixa Labs — Nepali, Nepal Bhasa, Limbu, Gurung, Bantawa, Dhimal</li>
-                <li>Naamche Labs — Swar</li>
-                <li>HimalayaAI — Himalaya TTS</li>
-                <li>AI4Bharat — Indic Parler-TTS (Global Open)</li>
-                <li>Meta — MMS-TTS (Global Open)</li>
+                <li>Nikit Hamal — Sakhiya (TTS, “Voice by Sakhiya”) &amp; Shrota (STT)</li>
+                <li>Ampixa Labs — TTS &amp; STT for Nepali, Nepal Bhasa, Limbu, Gurung, Bantawa, Dhimal</li>
+                <li>Naamche Labs — Swar (TTS) &amp; Kriti Telephony (STT)</li>
+                <li>HimalayaAI — Himalaya TTS &amp; Whisper Turbo (STT)</li>
+                <li>Kathmandu University ILPRL — Nwāchā Munā (STT)</li>
+                <li>AI Lab Pvt. Ltd., Nepal Get Online, Siddhartha Karki</li>
+                <li>Global Open — AI4Bharat, Meta MMS, Bodhan AI, OpenAI Whisper, ARTPARK-IISc</li>
               </ul>
             </div>
             <div>
               <h3>Method</h3>
               <p>
                 A district counts as covered for the share of its people whose mother tongue has at least one
-                verified speech model. Each language is counted once, however many labs support it. National
-                figures come from national totals, not an average of districts.
+                verified model — counted separately for Text to Speech and Speech Recognition. Each language is
+                counted once, however many labs support it. National figures come from national totals, not an
+                average of districts.
               </p>
               <p class="muted">
                 Census mother tongue is not the same as the language people speak daily, or how fluently they
@@ -869,11 +1011,12 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
       </button>
       {contributeAnim.mounted && lastContributeRef.current !== null && (
         <ContributeModal
-          key={lastContributeRef.current.id}
-          lang={lastContributeRef.current}
+          key={lastContributeRef.current.lang.id + lastContributeRef.current.modality}
+          lang={lastContributeRef.current.lang}
+          initialModality={lastContributeRef.current.modality}
           verifiedDate={verifiedDate}
           state={contributeAnim.state}
-          onClose={() => setContributeLang(null)}
+          onClose={() => setContribute(null)}
         />
       )}
     </div>
@@ -969,15 +1112,17 @@ function HeroListen(props: { model: VoiceModelEntry; label: string; player: Play
 }
 
 function ModelLink(props: { model: VoiceModelEntry }): JSX.Element {
+  const demo = props.model.modality === "stt" && isLiveDemo(props.model);
+  const label = demo ? "Live demo" : "Model page";
   return (
     <a
       class="model-link"
       href={props.model.modelUrl}
       rel="noopener"
       target="_blank"
-      aria-label={`${props.model.name} model page (opens in new tab)`}
+      aria-label={`${props.model.name} ${label.toLowerCase()} (opens in new tab)`}
     >
-      Model page
+      {label}
       <ArrowRightIcon />
     </a>
   );
@@ -1040,108 +1185,162 @@ function ModelList(props: { models: readonly VoiceModelEntry[]; player: Player }
   );
 }
 
-/* ───────────── Voice ecosystem strip ───────────── */
+/* ───────────── Voice gallery: two shelves in the black room ───────────── */
 
 const VOICES_PER_PAGE = 6;
 
-function VoiceStrip(props: {
-  voiced: readonly LanguageMeta[];
+type ShelfEntry = Readonly<{
+  lang: LanguageMeta;
+  status: Exclude<LanguageCoverageStatus, Readonly<{ kind: "silent" }>>;
+}>;
+type ModalTarget = Readonly<{ langId: string; modality: ModelModality }>;
+
+function shareText(p: number): string {
+  return p < 0.001 ? "<0.1%" : formatPct(p);
+}
+
+function VoiceRoom(props: {
+  languages: readonly LanguageMeta[];
   models: readonly VoiceModelEntry[];
   filter: CoverageFilter;
   player: Player;
 }): JSX.Element {
-  const { voiced, player } = props;
-  const [modalLangId, setModalLangId] = useState<string | null>(null);
-  const [page, setPage] = useState(0);
-  const lastModalLangRef = useRef<string | null>(null);
-  if (modalLangId !== null) lastModalLangRef.current = modalLangId;
-  const modalAnim = useAnimatedOpen(modalLangId !== null, 190);
+  const { languages, models, filter, player } = props;
+  const [modal, setModal] = useState<ModalTarget | null>(null);
+  const lastModalRef = useRef<ModalTarget | null>(null);
+  if (modal !== null) lastModalRef.current = modal;
+  const modalAnim = useAnimatedOpen(modal !== null, 190);
+  const target = modal ?? lastModalRef.current;
+  const targetLang = target === null ? undefined : languages.find((l) => l.id === target.langId);
 
-  const entries = voiced
-    .map((lang) => ({ lang, status: getLanguageCoverageStatus(props.models, lang.id, props.filter) }))
-    .filter((entry) => entry.status.kind !== "silent");
-  const pages: (readonly (typeof entries)[number][])[] = [];
-  for (let i = 0; i < entries.length; i += VOICES_PER_PAGE) {
-    pages.push(entries.slice(i, i + VOICES_PER_PAGE));
-  }
-  const totalPages = Math.max(1, pages.length);
-  const safePage = Math.min(page, totalPages - 1);
-  const rangeStart = entries.length === 0 ? 0 : safePage * VOICES_PER_PAGE + 1;
-  const rangeEnd = Math.min(entries.length, (safePage + 1) * VOICES_PER_PAGE);
-
-  const playingModel = props.models.find((m) => m.id === player.audio.clipId) ?? null;
-  const stageModelRef = useRef<VoiceModelEntry | null>(null);
-  const isStageActive =
-    playingModel !== null &&
-    player.audio.state !== "idle" &&
-    modalLangId === null &&
-    voiced.some((l) => playingModel.censusLanguageIds.includes(l.id));
-  if (isStageActive && playingModel !== null) stageModelRef.current = playingModel;
-  const stageModel = isStageActive ? playingModel : stageModelRef.current;
-
-  const activeModalId = modalLangId ?? lastModalLangRef.current;
-  const openEntry = entries.find((e) => e.lang.id === activeModalId && e.status.kind !== "silent");
-  const openModels = openEntry !== undefined && openEntry.status.kind !== "silent" ? openEntry.status.models : [];
-  const totalShare = voiced.reduce((sum, l) => sum + l.nationalProportion, 0);
-
-  useIsomorphicLayoutEffect(() => {
-    if (modalLangId === null) return;
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === "Escape") setModalLangId(null);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [modalLangId]);
-
-  const stageView = stageModel !== null ? clipView(stageModel, player.audio) : null;
-  const modalPlaying =
-    openEntry !== undefined &&
-    playingModel !== null &&
-    player.audio.state !== "idle" &&
-    playingModel.censusLanguageIds.includes(openEntry.lang.id);
+  const shelves = useMemo(
+    () =>
+      MODALITIES.map((modality) => ({
+        modality,
+        entries: languages.flatMap((lang): ShelfEntry[] => {
+          const status = getLanguageCoverageStatus(models, lang.id, filter, modality);
+          return status.kind === "silent" ? [] : [{ lang, status }];
+        }),
+      })),
+    [languages, models, filter],
+  );
 
   return (
     <section class="room-ink voices" aria-labelledby="voices-title">
       <div class="shell">
         <div class="voices-head">
-          <p class="eyebrow">
-            {props.filter === "nepal_lab" ? "Nepali labs" : "Nepali labs · Global open"}
-          </p>
+          <p class="eyebrow">{filter === "nepal_lab" ? "Nepali labs" : "Nepali labs · Global open"}</p>
           <h2 id="voices-title">Verified voices</h2>
-          <div class="voices-head-end">
-            <p class="voices-note num">
-              {voiced.length} mother tongues, spoken by {formatPct(totalShare)} of Nepal, have a verified AI voice.
-            </p>
-            {totalPages > 1 && (
-              <div class="voices-pager" role="group" aria-label="Browse verified voices">
-                {safePage > 0 && (
-                  <button
-                    type="button"
-                    class="pager-btn pager-prev"
-                    aria-label="Previous 6 voices"
-                    onClick={() => setPage((p) => Math.max(0, p - 1))}
-                  >
-                    <ArrowLeftIcon />
-                  </button>
-                )}
-                <span class="voices-range num">
-                  {rangeStart}–{rangeEnd} of {entries.length}
-                </span>
-                {safePage < totalPages - 1 && (
-                  <button
-                    type="button"
-                    class="pager-btn pager-next"
-                    aria-label="Next 6 voices"
-                    onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-                  >
-                    <ArrowRightIcon />
-                  </button>
-                )}
-              </div>
+          <p class="voices-note">
+            Open models that speak Nepal&apos;s mother tongues aloud, and models that listen and write them down.
+          </p>
+        </div>
+        {shelves.map((s) => (
+          <VoiceShelf
+            key={s.modality}
+            modality={s.modality}
+            entries={s.entries}
+            models={models}
+            player={player}
+            modalOpen={modal !== null}
+            openId={modal !== null && modal.modality === s.modality ? modal.langId : null}
+            onOpen={(langId) => setModal({ langId, modality: s.modality })}
+          />
+        ))}
+      </div>
+      {modalAnim.mounted && target !== null && targetLang !== undefined && (
+        <ModelsModal
+          key={target.langId}
+          lang={targetLang}
+          initial={target.modality}
+          models={models}
+          filter={filter}
+          player={player}
+          state={modalAnim.state}
+          onClose={() => setModal(null)}
+        />
+      )}
+    </section>
+  );
+}
+
+function VoiceShelf(props: {
+  modality: ModelModality;
+  entries: readonly ShelfEntry[];
+  models: readonly VoiceModelEntry[];
+  player: Player;
+  modalOpen: boolean;
+  openId: string | null;
+  onOpen: (langId: string) => void;
+}): JSX.Element {
+  const { modality, entries, player } = props;
+  const [page, setPage] = useState(0);
+  const pages: (readonly ShelfEntry[])[] = [];
+  for (let i = 0; i < entries.length; i += VOICES_PER_PAGE) pages.push(entries.slice(i, i + VOICES_PER_PAGE));
+  const totalPages = Math.max(1, pages.length);
+  const safePage = Math.min(page, totalPages - 1);
+  const rangeStart = entries.length === 0 ? 0 : safePage * VOICES_PER_PAGE + 1;
+  const rangeEnd = Math.min(entries.length, (safePage + 1) * VOICES_PER_PAGE);
+  const share = entries.reduce((sum, e) => sum + e.lang.nationalProportion, 0);
+  const modelCount = new Set(entries.flatMap((e) => e.status.models.map((m) => m.id))).size;
+  const titleId = `shelf-${modality}-title`;
+  const word = modality === "tts" ? "voices" : "recognizers";
+
+  const playingModel = props.models.find((m) => m.id === player.audio.clipId) ?? null;
+  const live = (langId: string): boolean =>
+    playingModel !== null &&
+    playingModel.modality === modality &&
+    player.audio.state !== "idle" &&
+    playingModel.censusLanguageIds.includes(langId);
+  const stageModelRef = useRef<VoiceModelEntry | null>(null);
+  const isStageActive =
+    modality === "tts" && playingModel !== null && !props.modalOpen && entries.some((e) => live(e.lang.id));
+  if (isStageActive) stageModelRef.current = playingModel;
+  const stageModel = isStageActive ? playingModel : stageModelRef.current;
+  const stageView = stageModel !== null ? clipView(stageModel, player.audio) : null;
+
+  return (
+    <section class={`shelf shelf-${modality}`} aria-labelledby={titleId}>
+      <div class="shelf-head">
+        <div>
+          <h3 id={titleId} class="shelf-title">
+            <Dot modality={modality} />
+            {MODALITY_NAME[modality]} ({modality.toUpperCase()})
+          </h3>
+          <p class="shelf-meta num">
+            {entries.length} languages · {modelCount} models · spoken by {formatPct(share)} of Nepal
+          </p>
+        </div>
+        {totalPages > 1 && (
+          <div class="voices-pager" role="group" aria-label={`Browse ${MODALITY_NAME[modality]} languages`}>
+            {safePage > 0 && (
+              <button
+                type="button"
+                class="pager-btn pager-prev"
+                aria-label={`Previous 6 ${word}`}
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+              >
+                <ArrowLeftIcon />
+              </button>
+            )}
+            <span class="voices-range num">
+              {rangeStart}–{rangeEnd} of {entries.length}
+            </span>
+            {safePage < totalPages - 1 && (
+              <button
+                type="button"
+                class="pager-btn pager-next"
+                aria-label={`Next 6 ${word}`}
+                onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+              >
+                <ArrowRightIcon />
+              </button>
             )}
           </div>
-        </div>
+        )}
+      </div>
 
+      {modality === "tts" && (
         <div class={isStageActive ? "voice-stage is-open" : "voice-stage"} aria-live="polite">
           <div class="voice-stage-inner">
             {stageModel !== null && stageView !== null && stageModel.sample !== null && (
@@ -1205,142 +1404,160 @@ function VoiceStrip(props: {
             )}
           </div>
         </div>
+      )}
 
-        <div class="voice-viewport">
-          <div class="voice-track" style={{ "--page": safePage }}>
-            {pages.map((group, pageIdx) => (
-              <ul key={pageIdx} class="voice-grid" aria-hidden={pageIdx !== safePage}>
-                {group.map(({ lang, status }) => {
-                  if (status.kind === "silent") return null;
-                  const lead = status.kind === "playable" ? status.playableModels[0] : status.models[0];
-                  if (lead === undefined) return null;
-                  const name = splitName(lang);
-                  const labs = [...new Set(status.models.map((m) => m.lab))];
-                  const isOpen = modalLangId === lang.id;
-                  const open = status.models.some(
-                    (m) => m.availability === "open_source" || m.availability === "open_weight",
-                  );
-                  const cleared = status.kind === "playable";
-                  const isCardActive =
-                    playingModel !== null &&
-                    player.audio.state !== "idle" &&
-                    playingModel.censusLanguageIds.includes(lang.id);
-                  const isCardRunning =
-                    isCardActive && (player.audio.state === "playing" || player.audio.state === "loading");
-                  const cls = [
-                    "voice",
-                    isOpen ? "is-open" : "",
-                    isCardActive ? "is-playing" : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" ");
-                  return (
-                    <li key={lang.id} class={cls}>
-                      <div class="voice-top">
-                        <span class="voice-native">{nativeOf(lang)}</span>
-                        {isCardActive && (
-                          <span class="voice-live">
-                            <Equalizer active={isCardRunning} />
-                            <span>{isCardRunning ? "Playing" : "Paused"}</span>
-                          </span>
-                        )}
-                      </div>
-                      <h3 class="voice-name">{name.main}</h3>
-                      <p class="voice-meta">
-                        <span class="num">
-                          {lang.nationalProportion < 0.001 ? "<0.1%" : formatPct(lang.nationalProportion)}
-                        </span>{" "}
-                        of Nepal · {cleared ? creditLine(lead) : labs.join(", ")}
-                      </p>
-                      <p class="voice-tags">
-                        Verified{open ? " · Open weights" : ""}
-                        {cleared ? "" : " · Audio pending"}
-                      </p>
-                      <div class="voice-action">
-                        {cleared ? (
-                          <ClipPlayer model={lead} player={player} />
-                        ) : (
-                          <ModelLink model={lead} />
-                        )}
-                        {status.models.length > 1 && (
-                          <button
-                            type="button"
-                            class="voice-all"
-                            aria-haspopup="dialog"
-                            aria-expanded={isOpen}
-                            onClick={() => setModalLangId(lang.id)}
-                          >
-                            All {status.models.length} models
-                            <ArrowRightIcon />
-                          </button>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            ))}
+      <div class="voice-viewport">
+        <div class="voice-track" style={{ "--page": safePage }}>
+          {pages.map((group, pageIdx) => (
+            <ul key={pageIdx} class="voice-grid" aria-hidden={pageIdx !== safePage}>
+              {group.map(({ lang, status }) => {
+                const lead = status.kind === "playable" ? status.playableModels[0] : status.models[0];
+                if (lead === undefined) return null;
+                const isOpen = props.openId === lang.id;
+                const open = status.models.some(
+                  (m) => m.availability === "open_source" || m.availability === "open_weight",
+                );
+                const cleared = status.kind === "playable";
+                const isCardActive = live(lang.id);
+                const isCardRunning =
+                  isCardActive && (player.audio.state === "playing" || player.audio.state === "loading");
+                const labs = [...new Set(status.models.map((m) => m.lab))];
+                return (
+                  <li
+                    key={lang.id}
+                    class={["voice", isOpen ? "is-open" : "", isCardActive ? "is-playing" : ""].filter(Boolean).join(" ")}
+                  >
+                    <div class="voice-top">
+                      <span class="voice-native">{nativeOf(lang)}</span>
+                      {isCardActive && (
+                        <span class="voice-live">
+                          <Equalizer active={isCardRunning} />
+                          <span>{isCardRunning ? "Playing" : "Paused"}</span>
+                        </span>
+                      )}
+                    </div>
+                    <h4 class="voice-name">{splitName(lang).main}</h4>
+                    <p class="voice-meta">
+                      <span class="num">{shareText(lang.nationalProportion)}</span> of Nepal ·{" "}
+                      {cleared || modality === "stt" ? creditLine(lead) : labs.join(", ")}
+                    </p>
+                    <p class="voice-tags">
+                      Verified{open ? " · Open weights" : ""}
+                      {modality === "stt" ? " · Speech recognition" : cleared ? "" : " · Audio pending"}
+                    </p>
+                    <div class="voice-action">
+                      {cleared ? <ClipPlayer model={lead} player={player} /> : <ModelLink model={lead} />}
+                      {status.models.length > 1 && (
+                        <button
+                          type="button"
+                          class="voice-all"
+                          aria-haspopup="dialog"
+                          aria-expanded={isOpen}
+                          onClick={() => props.onOpen(lang.id)}
+                        >
+                          All {status.models.length} models
+                          <ArrowRightIcon />
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ModelsModal(props: {
+  lang: LanguageMeta;
+  initial: ModelModality;
+  models: readonly VoiceModelEntry[];
+  filter: CoverageFilter;
+  player: Player;
+  state: "open" | "closing";
+  onClose: () => void;
+}): JSX.Element {
+  const { lang, models, player, onClose } = props;
+  const [tab, setTab] = useState<ModelModality>(props.initial);
+  const dual = getDualLanguageStatus(models, lang.id, props.filter);
+  const lists: Record<ModelModality, readonly VoiceModelEntry[]> = {
+    tts: dual.tts.kind === "silent" ? [] : dual.tts.models,
+    stt: dual.stt.kind === "silent" ? [] : dual.stt.models,
+  };
+  const shown = lists[tab];
+  const options = MODALITIES.map((m) => ({ key: m, label: `${m.toUpperCase()} (${lists[m].length})`, title: MODALITY_NAME[m] }));
+  const playingModel = models.find((m) => m.id === player.audio.clipId) ?? null;
+  const modalPlaying =
+    tab === "tts" &&
+    playingModel !== null &&
+    player.audio.state !== "idle" &&
+    playingModel.censusLanguageIds.includes(lang.id);
+
+  useIsomorphicLayoutEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div
+      class="modal-backdrop"
+      data-state={props.state}
+      role="presentation"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        class="modal modal-dark"
+        data-state={props.state}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="models-modal-title"
+      >
+        <div class="modal-head">
+          <div>
+            <p class="eyebrow">
+              {lists.tts.length + lists.stt.length} verified models ·{" "}
+              <span class="num">{shareText(lang.nationalProportion)}</span> of Nepal
+            </p>
+            <h3 id="models-modal-title" class="modal-title">
+              {splitName(lang).main}
+              {nativeOf(lang) !== "" && <span class="modal-native">{nativeOf(lang)}</span>}
+            </h3>
+          </div>
+          <button type="button" class="icon-close icon-close-dark" aria-label="Close models dialog" onClick={onClose}>
+            <CloseIcon />
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="modal-tabs" data-mode={tab}>
+            <GlidePillTabs options={options} value={tab} onChange={setTab} ariaLabel="Model type" />
+          </div>
+          {shown.length > 0 ? (
+            <ModelList key={tab} models={shown} player={player} />
+          ) : (
+            <p class="modal-empty">
+              No verified {MODALITY_NAME[tab]} model for {splitName(lang).main} yet.
+            </p>
+          )}
+          <div class={modalPlaying ? "modal-playing-wrap is-open" : "modal-playing-wrap"}>
+            <div class="modal-playing-inner">
+              {modalPlaying && playingModel !== null && (
+                <div class="modal-playing">
+                  <NowPlaying model={playingModel} audio={player.audio} />
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
-
-      {modalAnim.mounted && openEntry !== undefined && (
-        <div
-          class="modal-backdrop"
-          data-state={modalAnim.state}
-          role="presentation"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setModalLangId(null);
-          }}
-        >
-          <div
-            class="modal modal-dark"
-            data-state={modalAnim.state}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="models-modal-title"
-          >
-            <div class="modal-head">
-              <div>
-                <p class="eyebrow">
-                  {openModels.length} verified models ·{" "}
-                  <span class="num">
-                    {openEntry.lang.nationalProportion < 0.001 ? "<0.1%" : formatPct(openEntry.lang.nationalProportion)}
-                  </span>{" "}
-                  of Nepal
-                </p>
-                <h3 id="models-modal-title" class="modal-title">
-                  {splitName(openEntry.lang).main}
-                  {nativeOf(openEntry.lang) !== "" && (
-                    <span class="modal-native">{nativeOf(openEntry.lang)}</span>
-                  )}
-                </h3>
-              </div>
-              <button
-                type="button"
-                class="icon-close icon-close-dark"
-                aria-label="Close models dialog"
-                onClick={() => setModalLangId(null)}
-              >
-                <CloseIcon />
-              </button>
-            </div>
-            <div class="modal-body">
-              <ModelList models={openModels} player={player} />
-              <div class={modalPlaying ? "modal-playing-wrap is-open" : "modal-playing-wrap"}>
-                <div class="modal-playing-inner">
-                  {modalPlaying && playingModel !== null && (
-                    <div class="modal-playing">
-                      <NowPlaying model={playingModel} audio={player.audio} />
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-    </section>
+    </div>
   );
 }
 
@@ -1354,8 +1571,9 @@ function LanguageTable(props: {
   rows: readonly ScopedRow[];
   models: readonly VoiceModelEntry[];
   filter: CoverageFilter;
+  defaultTab: ModelModality;
   player: Player;
-  onContribute: (lang: LanguageMeta) => void;
+  onContribute: OnContribute;
 }): JSX.Element {
   const [showAll, setShowAll] = useState(false);
   const visible = showAll ? props.rows : props.rows.slice(0, COLLAPSED_ROWS);
@@ -1367,20 +1585,21 @@ function LanguageTable(props: {
           <span>Language</span>
           <span class="col-num">Share</span>
           <span class="col-bar">Distribution</span>
-          <span class="col-status">Voice status</span>
+          <span class="col-status">Model status</span>
         </div>
         <ol class="lang-list">
-        {visible.map(({ lang, proportion }) => (
-          <LanguageRow
-            key={lang.id}
-            lang={lang}
-            proportion={proportion}
-            scale={max}
-            status={getLanguageCoverageStatus(props.models, lang.id, props.filter)}
-            player={props.player}
-            onContribute={props.onContribute}
-          />
-        ))}
+          {visible.map(({ lang, proportion }) => (
+            <LanguageRow
+              key={lang.id}
+              lang={lang}
+              proportion={proportion}
+              scale={max}
+              dual={getDualLanguageStatus(props.models, lang.id, props.filter)}
+              defaultTab={props.defaultTab}
+              player={props.player}
+              onContribute={props.onContribute}
+            />
+          ))}
         </ol>
       </div>
       {props.rows.length > COLLAPSED_ROWS && (
@@ -1397,21 +1616,26 @@ function LanguageRow(props: {
   lang: LanguageMeta;
   proportion: number;
   scale: number;
-  status: LanguageCoverageStatus;
+  dual: Readonly<Record<ModelModality, LanguageCoverageStatus>>;
+  defaultTab: ModelModality;
   player: Player;
-  onContribute: (lang: LanguageMeta) => void;
+  onContribute: OnContribute;
 }): JSX.Element {
-  const { lang, proportion, scale, status, player } = props;
+  const { lang, proportion, scale, dual, player } = props;
+  // A row's own pick holds until the map's modality changes the default for every row.
+  const [pick, setPick] = useState<Readonly<{ base: ModelModality; tab: ModelModality }> | null>(null);
   const [open, setOpen] = useState(false);
-  const isUnknown = lang.id === "Unknown";
+  const tab = pick !== null && pick.base === props.defaultTab ? pick.tab : props.defaultTab;
+  const status = dual[tab];
   const models = status.kind === "silent" ? [] : status.models;
   const lead = status.kind === "playable" ? status.playableModels[0] : models[0];
   const name = splitName(lang);
   const native = nativeOf(lang);
-  const rowId = `models-${lang.id}`;
+  const rowId = `models-${lang.id}-${tab}`;
+  const code = tab.toUpperCase();
 
   return (
-    <li class={status.kind === "silent" ? "lang is-silent" : "lang is-covered"}>
+    <li class={`lang ${lead === undefined ? "is-silent" : "is-covered"}`} data-tab={tab}>
       <div class="lang-row">
         <span class="lang-cell">
           <span class="lang-name">{name.main}</span>
@@ -1423,46 +1647,60 @@ function LanguageRow(props: {
             </span>
           )}
         </span>
-        <span class="lang-pct num col-num">
-          {formatPct(proportion)}
-        </span>
+        <span class="lang-pct num col-num">{formatPct(proportion)}</span>
         <span class="lang-bar col-bar" aria-hidden="true">
           <span style={{ width: `${Math.max(1, (proportion / scale) * 100)}%` }} />
         </span>
         <span class="lang-status col-status">
-          {lead === undefined ? (
-            isUnknown ? (
-              <span class="no-voice">—</span>
-            ) : (
+          <span class="row-tabs" role="group" aria-label={`${name.main} model type`}>
+            {MODALITIES.map((m) => (
+              <button
+                key={m}
+                type="button"
+                class="row-tab"
+                aria-pressed={tab === m}
+                aria-label={`${name.main} ${MODALITY_NAME[m]}${dual[m].kind === "silent" ? " (missing)" : " (verified)"}`}
+                onClick={() => {
+                  setPick({ base: props.defaultTab, tab: m });
+                  setOpen(false);
+                }}
+              >
+                <Dot modality={m} off={dual[m].kind === "silent"} />
+                {m.toUpperCase()}
+              </button>
+            ))}
+          </span>
+          <span key={tab} class="row-action">
+            {lead === undefined ? (
               <button
                 type="button"
                 class="no-voice-btn"
                 aria-haspopup="dialog"
-                aria-label={`No voice yet for ${name.main} — build pull request entry`}
-                onClick={() => props.onContribute(lang)}
+                aria-label={`Add ${code} for ${name.main} — build pull request entry`}
+                onClick={() => props.onContribute(lang, tab)}
               >
-                <span>No voice yet</span>
+                <span>Add {code}</span>
                 <PlusIcon />
               </button>
-            )
-          ) : (
-            <>
-              <ModelAction model={lead} player={player} />
-              {models.length > 1 && (
-                <button
-                  type="button"
-                  class="row-more"
-                  aria-expanded={open}
-                  aria-controls={rowId}
-                  aria-label={`${open ? "Hide" : "Show"} all ${models.length} ${name.main} models`}
-                  onClick={() => setOpen(!open)}
-                >
-                  <span class="num">{models.length}</span>
-                  <ChevronIcon />
-                </button>
-              )}
-            </>
-          )}
+            ) : (
+              <>
+                <ModelAction model={lead} player={player} />
+                {models.length > 1 && (
+                  <button
+                    type="button"
+                    class="row-more"
+                    aria-expanded={open}
+                    aria-controls={rowId}
+                    aria-label={`${open ? "Hide" : "Show"} all ${models.length} ${name.main} ${code} models`}
+                    onClick={() => setOpen(!open)}
+                  >
+                    <span class="num">{models.length}</span>
+                    <ChevronIcon />
+                  </button>
+                )}
+              </>
+            )}
+          </span>
         </span>
       </div>
       {lead?.sample != null && player.audio.clipId === lead.id && player.audio.state !== "idle" && (
@@ -1483,26 +1721,36 @@ function LanguageRow(props: {
 
 function NationalRail(props: {
   districts: readonly DistrictRecord[];
-  coverage: ReadonlyMap<string, DistrictCov>;
+  coverage: ReadonlyMap<string, DualCov>;
+  mode: MapModalityMode;
   languages: ReadonlyMap<string, LanguageMeta>;
   topSilent: LanguageMeta | null;
   onSelect: (slug: string) => void;
-  onContribute: (lang: LanguageMeta) => void;
+  onContribute: OnContribute;
 }): JSX.Element {
-  const pct = (d: DistrictRecord): number => props.coverage.get(d.slug)?.proportion ?? 0;
+  const { mode } = props;
+  const pct = (d: DistrictRecord): number => {
+    const c = props.coverage.get(d.slug);
+    return c === undefined ? 0 : modeShare(c, mode);
+  };
   const silent = [...props.districts].sort((a, b) => pct(a) - pct(b)).slice(0, 6);
   const sampleLang = props.topSilent;
   const sampleName = sampleLang !== null ? splitName(sampleLang).main : "Maithili";
   const sampleId = sampleLang?.id ?? "mait1250";
   const sampleSlug = slugifyId(sampleName);
+  const modality: ModelModality = mode === "stt" ? "stt" : "tts";
+  const suffix = modality === "tts" ? "TTS" : "ASR";
   return (
     <>
-      <div class="card">
+      <div class="card" data-mode={mode}>
         <h2>Most silent districts</h2>
-        <p class="card-note">Lowest share of residents with a voice</p>
+        <p class="card-note">
+          Lowest share of residents with {mode === "both" ? "any speech model" : `a ${MODALITY_NAME[mode]} model`}
+        </p>
         <ol class="ledger">
           {silent.map((d) => {
-            const top = props.coverage.get(d.slug)?.topSilent ?? null;
+            const c = props.coverage.get(d.slug);
+            const top = c === undefined ? null : modeSilent(c, mode);
             return (
               <li key={d.slug}>
                 <button type="button" class="ledger-row" onClick={() => props.onSelect(d.slug)}>
@@ -1523,16 +1771,17 @@ function NationalRail(props: {
         </ol>
       </div>
       <div class="card">
-        <h2>Add a voice via pull request</h2>
+        <h2>Add a model via pull request</h2>
         <p>
-          Every verified model is one entry in <code>data/models.json</code>. Click any <strong>No voice yet</strong>{" "}
-          language to pre-fill its entry, including its live model page link.
+          Every verified model is one entry in <code>data/models.json</code>. Click any <strong>Add TTS</strong> or{" "}
+          <strong>Add STT</strong> language to pre-fill its entry, including its live model page link.
         </p>
         <pre class="snippet" aria-label="Example entry">
           <code>{`{
-  "name": "${sampleName} TTS",
+  "name": "${sampleName} ${suffix}",
   "lab": "Your lab",
-  "modelUrl": "https://huggingface.co/your-lab/${sampleSlug}-tts",
+  "modelUrl": "https://huggingface.co/your-lab/${sampleSlug}-${suffix.toLowerCase()}",
+  "modality": "${modality}",
   "censusLanguageIds": ["${sampleId}"],
   "status": "verified"
 }`}</code>
@@ -1543,7 +1792,7 @@ function NationalRail(props: {
               type="button"
               class="pill pill-ink pill-sm"
               aria-haspopup="dialog"
-              onClick={() => props.onContribute(sampleLang)}
+              onClick={() => props.onContribute(sampleLang, modality)}
             >
               <PlusIcon />
               Build PR entry
@@ -1561,22 +1810,28 @@ function NationalRail(props: {
 
 function DistrictRail(props: {
   district: DistrictRecord;
-  proportion: number;
-  nationalProportion: number;
-  topSilent: Silent;
+  coverage: DualCov;
+  national: Readonly<Record<ModelModality, number>>;
+  mode: MapModalityMode;
   languages: ReadonlyMap<string, LanguageMeta>;
   filter: CoverageFilter;
   shareUrl: string;
   onReset: () => void;
-  onContribute: (lang: LanguageMeta) => void;
+  onContribute: OnContribute;
 }): JSX.Element {
-  const { district, proportion, nationalProportion, topSilent } = props;
+  const { district, coverage, national, mode } = props;
   const [copied, setCopied] = useState(false);
   const [note, setNote] = useState("");
+  const topSilent = modeSilent(coverage, mode);
   const silentLang = topSilent === null ? undefined : props.languages.get(topSilent.languageId);
+  const shown = mode === "both" ? MODALITIES : [mode];
+  const share = (m: ModelModality): number => (m === "tts" ? coverage.ttsProportion : coverage.sttProportion);
+  const missing = mode === "both" ? "TTS or STT model" : `${mode.toUpperCase()} model`;
+  // Point the PR at the modality the language still lacks; TTS when it lacks both.
+  const addModality: ModelModality = mode === "both" ? "tts" : mode;
 
-  async function share(): Promise<void> {
-    const title = `${district.name} — ${formatPct(proportion)} covered`;
+  async function shareLink(): Promise<void> {
+    const title = `${district.name} — TTS ${formatPct(coverage.ttsProportion)} · STT ${formatPct(coverage.sttProportion)}`;
     const done = (msg: string): void => {
       setCopied(true);
       setNote(msg);
@@ -1604,82 +1859,82 @@ function DistrictRail(props: {
   }
 
   return (
-    <>
-      <div class="card spotlight-card">
-        <h2>District spotlight</h2>
-        <p class="district-name">{district.name}</p>
-        <p class="district-meta">
-          {PROVINCES[district.province]} Province · HQ {titleCase(district.hq)}
-        </p>
-        <div class="compare">
+    <div class="card spotlight-card">
+      <h2>District spotlight</h2>
+      <p class="district-name">{district.name}</p>
+      <p class="district-meta">
+        {PROVINCES[district.province]} Province · HQ {titleCase(district.hq)}
+      </p>
+      {shown.map((m) => (
+        <div key={m} class={`compare compare-${m}`}>
           <div class="compare-head">
-            <span>Voice coverage</span>
+            <span>
+              <Dot modality={m} /> {MODALITY_NAME[m]}
+            </span>
             <strong class="num">
-              <CountUp to={proportion * 100} decimals={1} suffix="%" />
+              <CountUp to={share(m) * 100} decimals={1} suffix="%" />
             </strong>
           </div>
           <div class="compare-track" aria-hidden="true">
-            <span class="compare-fill" style={{ width: `${proportion * 100}%` }} />
-            <span class="compare-mark" style={{ left: `${nationalProportion * 100}%` }} />
+            <span class="compare-fill" style={{ width: `${share(m) * 100}%` }} />
+            <span class="compare-mark" style={{ left: `${national[m] * 100}%` }} />
           </div>
           <div class="compare-scale num" aria-hidden="true">
             <span>0%</span>
-            <span class="compare-label" style={{ left: `${nationalProportion * 100}%` }}>
-              Nepal {formatPct(nationalProportion)}
+            <span class="compare-label" style={{ left: `${national[m] * 100}%` }}>
+              Nepal {formatPct(national[m])}
             </span>
             <span>100%</span>
           </div>
           <p class="compare-note num">
-            {signedPts(proportion - nationalProportion)} against the national figure of{" "}
-            {formatPct(nationalProportion)}.
+            {signedPts(share(m) - national[m])} against the national {m.toUpperCase()} figure.
           </p>
         </div>
-        {topSilent !== null && silentLang !== undefined && (
-          <div class="spotlight">
-            <h3>Largest silent language</h3>
-            <p class="spot-lang">
-              <span class="spot-native">{nativeOf(silentLang)}</span>
-              <span class="spot-name">{splitName(silentLang).main}</span>
-            </p>
-            <p class="spot-share">
-              <strong class="num">{formatPct(topSilent.proportion)}</strong> of {district.name} speaks it as a
-              mother tongue. It has no {props.filter === "nepal_lab" ? "Nepali-lab" : "open"} voice yet.
-            </p>
-            {silentLang.id !== "Unknown" && (
-              <button
-                type="button"
-                class="pill pill-ghost pill-sm spot-add"
-                aria-haspopup="dialog"
-                onClick={() => props.onContribute(silentLang)}
-              >
-                <PlusIcon />
-                Add {splitName(silentLang).main} via PR
-              </button>
-            )}
-          </div>
-        )}
-        <div class="rail-actions">
-          <button type="button" class="pill pill-ink pill-block" onClick={() => void share()}>
-            {copied ? <CheckIcon /> : <ShareIcon />}
-            {copied ? "Link copied" : `Share ${district.name}`}
-          </button>
-          <button type="button" class="pill pill-ghost pill-block" onClick={props.onReset}>
-            <ArrowLeftIcon />
-            Back to All Nepal
-          </button>
-          <p class="share-note" role="status" aria-live="polite">
-            {note}
+      ))}
+      {topSilent !== null && silentLang !== undefined && (
+        <div class="spotlight">
+          <h3>Largest silent language</h3>
+          <p class="spot-lang">
+            <span class="spot-native">{nativeOf(silentLang)}</span>
+            <span class="spot-name">{splitName(silentLang).main}</span>
           </p>
+          <p class="spot-share">
+            <strong class="num">{formatPct(topSilent.proportion)}</strong> of {district.name} speaks it as a mother
+            tongue. It has no {props.filter === "nepal_lab" ? "Nepali-lab" : "open"} {missing} yet.
+          </p>
+          <button
+            type="button"
+            class="pill pill-ghost pill-sm spot-add"
+            aria-haspopup="dialog"
+            onClick={() => props.onContribute(silentLang, addModality)}
+          >
+            <PlusIcon />
+            Add {splitName(silentLang).main} via PR
+          </button>
         </div>
+      )}
+      <div class="rail-actions">
+        <button type="button" class="pill pill-ink pill-block" onClick={() => void shareLink()}>
+          {copied ? <CheckIcon /> : <ShareIcon />}
+          {copied ? "Link copied" : `Share ${district.name}`}
+        </button>
+        <button type="button" class="pill pill-ghost pill-block" onClick={props.onReset}>
+          <ArrowLeftIcon />
+          Back to All Nepal
+        </button>
+        <p class="share-note" role="status" aria-live="polite">
+          {note}
+        </p>
       </div>
-    </>
+    </div>
   );
 }
 
-/* ───────────── Pull-request voice entry modal ───────────── */
+/* ───────────── Pull-request model entry modal ───────────── */
 
 function ContributeModal(props: {
   lang: LanguageMeta;
+  initialModality?: ModelModality;
   verifiedDate: string;
   state: "open" | "closing";
   onClose: () => void;
@@ -1687,10 +1942,13 @@ function ContributeModal(props: {
   const { lang, verifiedDate, state, onClose } = props;
   const langName = splitName(lang).main;
   const langSlug = slugifyId(langName);
-  const [name, setName] = useState(`${langName} TTS`);
+  const defaultName = (m: ModelModality): string => `${langName} ${m === "tts" ? "TTS" : "ASR"}`;
+  const defaultUrl = (m: ModelModality): string => `https://huggingface.co/your-lab/${langSlug}-${m === "tts" ? "tts" : "asr"}`;
+  const [modality, setModality] = useState<ModelModality>(props.initialModality ?? "tts");
+  const [name, setName] = useState(defaultName(modality));
   const [lab, setLab] = useState("Your lab");
   const [labUrl, setLabUrl] = useState("https://huggingface.co/your-lab");
-  const [modelUrl, setModelUrl] = useState(`https://huggingface.co/your-lab/${langSlug}-tts`);
+  const [modelUrl, setModelUrl] = useState(defaultUrl(modality));
   const [scope, setScope] = useState<VoiceModelEntry["scope"]>("nepal_lab");
   const [availability, setAvailability] = useState<ModelAvailability>("open_weight");
   const [status, setStatus] = useState<VoiceModelEntry["status"]>("verified");
@@ -1705,13 +1963,21 @@ function ContributeModal(props: {
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  function switchModality(next: ModelModality): void {
+    // Only untouched defaults follow the modality; anything typed by hand stays.
+    if (name === defaultName(modality)) setName(defaultName(next));
+    if (modelUrl === defaultUrl(modality)) setModelUrl(defaultUrl(next));
+    setModality(next);
+  }
+
   const entry: VoiceModelEntry = {
     id: slugifyId(`${lab}-${name}`),
-    name: name.trim() || `${langName} TTS`,
+    name: name.trim() || defaultName(modality),
     lab: lab.trim() || "Your lab",
     labUrl: labUrl.trim() || "https://huggingface.co/your-lab",
-    modelUrl: modelUrl.trim() || `https://huggingface.co/your-lab/${langSlug}-tts`,
+    modelUrl: modelUrl.trim() || defaultUrl(modality),
     scope,
+    modality,
     availability,
     status,
     censusLanguageIds: [lang.id],
@@ -1750,7 +2016,7 @@ function ContributeModal(props: {
         <div class="modal-head">
           <div>
             <p class="eyebrow">
-              Add a voice via pull request · Census ID <code>{lang.id}</code>
+              Add a model via pull request · Census ID <code>{lang.id}</code>
             </p>
             <h3 id="contribute-modal-title" class="modal-title">
               {langName}
@@ -1774,6 +2040,17 @@ function ContributeModal(props: {
           </p>
 
           <div class="pr-form">
+            <label class="field field-wide">
+              <span>Modality</span>
+              <select
+                name="modality"
+                value={modality}
+                onChange={(e) => switchModality(e.currentTarget.value as ModelModality)}
+              >
+                <option value="tts">Text to Speech (TTS)</option>
+                <option value="stt">Speech Recognition (STT)</option>
+              </select>
+            </label>
             <label class="field">
               <span>Model name</span>
               <input type="text" value={name} onInput={(e) => setName(e.currentTarget.value)} />
