@@ -443,3 +443,21 @@ test("reloading a district route and clicking the BoliAtlas header resets URL, t
   await expect(page.locator(".rail h2").first()).toHaveText("Most silent districts");
   expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toMatch(/\/$/);
 });
+
+test("district spotlight national benchmark label never overlaps 0% or 100%", async ({ page }) => {
+  await page.goto("/rautahat");
+  await page.getByRole("button", { name: "Global Open" }).click();
+  const scales = page.locator(".compare-scale");
+  await expect(scales).toHaveCount(2);
+  for (const scale of await scales.all()) {
+    const items = scale.locator("> span");
+    const left = (await items.nth(0).boundingBox())!;
+    const mid = (await items.nth(1).boundingBox())!;
+    const right = (await items.nth(2).boundingBox())!;
+    const container = (await scale.boundingBox())!;
+    expect(left.x + left.width).toBeLessThan(mid.x);
+    expect(mid.x + mid.width).toBeLessThan(right.x);
+    expect(right.x + right.width).toBeLessThanOrEqual(container.x + container.width + 1);
+  }
+  await checkWidth(page);
+});

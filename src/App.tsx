@@ -2082,7 +2082,8 @@ function DistrictRail(props: {
           </div>
           <div class="compare-scale num" aria-hidden="true">
             <span>0%</span>
-            <span class="compare-label" style={{ left: `${national[m] * 100}%` }}>
+            <span class="compare-label">
+              <i class="compare-tick" />
               Nepal {formatPct(national[m])}
             </span>
             <span>100%</span>
