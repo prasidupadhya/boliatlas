@@ -1063,8 +1063,9 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
                 average of districts.
               </p>
               <p class="muted">
-                Census mother tongue is not the same as the language people speak daily, or how fluently they
-                speak it.
+                Census mother tongue is not the same as daily speech or fluency. Variety-level checkpoints (such as
+                Eastern Tamang, Dangaura Tharu, Eastern Magar, and Western Parbate Kham) map to their Census 2021
+                parent rows, and upstream HDX uses code <code>bang1341</code> for the census Bangla row.
               </p>
             </div>
           </div>

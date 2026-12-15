@@ -47,10 +47,10 @@
   },
   {
     "id": "ampixa-eka-tts",
-    "name": "Eka TTS",
+    "name": "Eka TTS (Wave3)",
     "lab": "Ampixa Labs",
     "labUrl": "https://huggingface.co/ampixa",
-    "modelUrl": "https://huggingface.co/ampixa/audio8-nepali",
+    "modelUrl": "https://huggingface.co/ampixa/audio8-nepali-wave3-onnx",
     "demoUrl": "https://ampixa.com/playground/#/eka",
     "scope": "nepal_lab",
     "modality": "tts",
@@ -58,8 +58,8 @@
     "status": "verified",
     "censusLanguageIds": ["nepa1254"],
     "modelLicense": "Audio8 Community License v1.0",
-    "verifiedAt": "2026-12-14",
-    "notes": "170M Nepali Audio8 fine-tune built to avoid Hindi accent drift on NepTTS-Bench.",
+    "verifiedAt": "2026-12-15",
+    "notes": "Audio8 Nepali Wave3 INT8 ONNX TTS checkpoint powering Ampixa's live Eka Playground.",
     "sample": null
   },
   {
@@ -150,7 +150,6 @@
     "lab": "Ampixa Labs",
     "labUrl": "https://huggingface.co/ampixa",
     "modelUrl": "https://huggingface.co/ampixa/nepa-newa-tamang-translator",
-    "demoUrl": "https://ampixa.com/playground/#/voices",
     "scope": "nepal_lab",
     "modality": "tts",
     "availability": "research_preview",
@@ -158,7 +157,7 @@
     "censusLanguageIds": ["newa1246", "nepa1254", "nucl1729"],
     "modelLicense": "Ampixa research / noncommercial (gated HF)",
     "verifiedAt": "2026-12-15",
-    "notes": "FlowLM speech synthesis in Ampixa's Newa-Nepali-Tamang assistant bundle (gated HF weights; Newa voice live in Playground).",
+    "notes": "FlowLM speech synthesis in Ampixa's Newa-Nepali-Tamang assistant bundle (Newa, Nepali, and Eastern Tamang).",
     "sample": null
   },
   {
@@ -337,7 +336,6 @@
     "lab": "Ampixa Labs",
     "labUrl": "https://huggingface.co/ampixa",
     "modelUrl": "https://huggingface.co/ampixa/nepa-newa-tamang-translator",
-    "demoUrl": "https://ampixa.com/playground/#/asr37",
     "scope": "nepal_lab",
     "modality": "stt",
     "availability": "research_preview",
@@ -345,7 +343,7 @@
     "censusLanguageIds": ["newa1246", "nepa1254", "nucl1729"],
     "modelLicense": "Ampixa research / noncommercial (gated HF)",
     "verifiedAt": "2026-12-15",
-    "notes": "Streaming ONNX speech recognizer in Ampixa's Newa-Nepali-Tamang assistant bundle.",
+    "notes": "Streaming ONNX speech recognizer in Ampixa's Newa-Nepali-Tamang assistant bundle (Newa, Nepali, and Eastern Tamang).",
     "sample": null
   },
   {
@@ -406,10 +404,10 @@
     "modality": "stt",
     "availability": "open_weight",
     "status": "verified",
-    "censusLanguageIds": ["nepa1254", "stan1293"],
+    "censusLanguageIds": ["nepa1254"],
     "modelLicense": "CC BY-NC 4.0",
-    "verifiedAt": "2026-12-14",
-    "notes": "Nepali-English code-mixed ASR writing Nepali in Devanagari and English words in Latin script.",
+    "verifiedAt": "2026-12-15",
+    "notes": "Nepali-English code-mixed ASR writing Nepali in Devanagari and embedded English words in Latin script.",
     "sample": null
   },
   {
@@ -505,10 +503,10 @@
     "modality": "tts",
     "availability": "open_source",
     "status": "verified",
-    "censusLanguageIds": ["nepa1254", "mait1250", "urdu1245", "hind1269", "sant1410", "bodo1269", "bang1341", "sind1272", "stan1293"],
+    "censusLanguageIds": ["nepa1254", "mait1250", "urdu1245", "hind1269", "bodo1269", "bang1341", "sind1272", "stan1293"],
     "modelLicense": "Apache-2.0 (gated HF)",
     "verifiedAt": "2026-12-15",
-    "notes": "Open-source multilingual Indic TTS covering Maithili, Nepali, Urdu, Hindi, Santali, Bodo, Bangla, Sindhi, and English.",
+    "notes": "Open-source multilingual Indic TTS with verified checkpoints for Maithili, Nepali, Urdu, Hindi, Bodo, Bangla, Sindhi, and English.",
     "sample": null
   },
   {
@@ -829,7 +827,6 @@
     "lab": "OpenAI",
     "labUrl": "https://huggingface.co/openai",
     "modelUrl": "https://huggingface.co/openai/whisper-large-v3",
-    "demoUrl": "https://huggingface.co/spaces/openai/whisper",
     "scope": "global_open",
     "modality": "stt",
     "availability": "open_source",
