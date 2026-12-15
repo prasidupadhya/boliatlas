@@ -1,7 +1,10 @@
 {
   "bang1341": { "displayName": "Bangla", "family": "Indo-Aryan" },
   "samp1249": { "displayName": "Sampang", "family": "Sino-Tibetan" },
-  "sind1273": { "displayName": "Sindhi", "family": "Indo-Aryan" },
+  "sind1273": { "displayName": "Musalman (Sindhi Musalmani)", "family": "Indo-Aryan" },
+  "sind1272": { "displayName": "Sindhi", "family": "Indo-Aryan" },
+  "angi1238": { "displayName": "Angika", "family": "Indo-Aryan" },
+  "surj1235": { "displayName": "Surjapuri", "family": "Indo-Aryan" },
   "tibe1272": { "displayName": "Tibetan", "family": "Sino-Tibetan" },
   "mund1320": { "displayName": "Mundari", "family": "Austroasiatic" },
   "sadr1248": { "displayName": "Sadri", "family": "Indo-Aryan" },

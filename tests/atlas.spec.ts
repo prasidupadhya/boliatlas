@@ -41,8 +41,8 @@ test("national map loads without overflow or unsolicited audio", async ({ page }
   await expect(page.locator(".hero-stat-tts .hero-stat-val")).toHaveText("78.2%");
   await expect(page.locator(".hero-stat-stt .hero-stat-val")).toHaveText("77.9%");
   await expect(page.locator(".hero-stat-silent .hero-stat-val")).toHaveText("21.8%");
-  await expect(page.locator(".hero-stat-tts")).toContainText("37 of 124 languages");
-  await expect(page.locator(".hero-stat-stt")).toContainText("36 of 124 languages");
+  await expect(page.locator(".hero-stat-tts")).toContainText("35 of 124 languages");
+  await expect(page.locator(".hero-stat-stt")).toContainText("34 of 124 languages");
   await expect(page.locator("svg path[data-district-slug]")).toHaveCount(77);
   await checkWidth(page);
   const village = page.locator('canvas[data-village-backdrop="true"]');
@@ -110,9 +110,9 @@ test("global open models increase national coverage", async ({ page }) => {
   await page.goto("/");
   const ttsStat = page.locator(".hero-stat-tts .hero-stat-val");
   await page.getByRole("button", { name: "Global Open" }).click();
-  await expect(page.locator(".headline-pct")).toHaveText("90.0%");
-  await expect(ttsStat).toHaveText("89.2%");
-  await expect(page.locator(".hero-stat-stt .hero-stat-val")).toHaveText("90.0%");
+  await expect(page.locator(".headline-pct")).toHaveText("94.1%");
+  await expect(ttsStat).toHaveText("89.1%");
+  await expect(page.locator(".hero-stat-stt .hero-stat-val")).toHaveText("94.1%");
   await expect(page.locator('a[href="https://huggingface.co/gentleman101/bhojpuri-f5-tts"]').first()).toBeVisible();
   await page.getByRole("button", { name: "Nepali Labs" }).click();
   await expect(ttsStat).toHaveText("78.2%");
@@ -160,7 +160,15 @@ test("mother tongues precede verified voices, models popup opens in place, and s
   await page.keyboard.press("Escape");
   await expect(page.locator("#filter-popover")).toHaveCount(0);
 
-  // 3. Clicking 'Add TTS' on Bhojpuri opens prefilled PR modal with modelUrl + census ID
+  // 2b. Rail 'Add a model via pull request' snippet matches the exact data/models.json schema
+  const railSnippet = await page.locator('.rail pre.snippet[aria-label="Example entry"]').innerText();
+  const parsedRail = JSON.parse(railSnippet);
+  for (const key of ["id", "name", "lab", "labUrl", "modelUrl", "scope", "modality", "availability", "status", "censusLanguageIds", "modelLicense", "verifiedAt", "sample"]) {
+    expect(parsedRail).toHaveProperty(key);
+  }
+  expect(parsedRail.sample).toBeNull();
+
+  // 3. Clicking 'Add TTS' on Bhojpuri opens prefilled PR modal with modelUrl + optional demoUrl & notes
   const bhojpuriBtn = page.getByRole("button", { name: /Add TTS for Bhojpuri/i });
   await bhojpuriBtn.click();
   const prDialog = page.getByRole("dialog", { name: /Bhojpuri/i });
@@ -170,11 +178,33 @@ test("mother tongues precede verified voices, models popup opens in place, and s
   await expect(prDialog.locator("pre.modal-snippet")).toContainText('"status": "verified"');
   await expect(prDialog.locator("pre.modal-snippet")).toContainText('"modality": "tts"');
   await expect(prDialog.locator("pre.modal-snippet")).toContainText('"censusLanguageIds": [');
-  await prDialog.locator('input[type="url"]').first().fill("https://huggingface.co/nepal-ai/bhojpuri-v1");
+  await prDialog.locator('input[name="modelUrl"]').fill("https://huggingface.co/nepal-ai/bhojpuri-v1");
+  await prDialog.locator('input[name="demoUrl"]').fill("https://nepal-ai.org/bhojpuri-demo");
+  await prDialog.locator('input[name="notes"]').fill("Open Bhojpuri TTS checkpoint.");
   await expect(prDialog.locator("pre.modal-snippet")).toContainText('"modelUrl": "https://huggingface.co/nepal-ai/bhojpuri-v1"');
+  await expect(prDialog.locator("pre.modal-snippet")).toContainText('"demoUrl": "https://nepal-ai.org/bhojpuri-demo"');
+  await expect(prDialog.locator("pre.modal-snippet")).toContainText('"notes": "Open Bhojpuri TTS checkpoint."');
   await checkWidth(page);
   await page.keyboard.press("Escape");
   await expect(prDialog).toHaveCount(0);
+
+  // 3b. Expanding a multi-model row keeps the chevron inside the button when open and closes cleanly
+  const newaRow = page.locator("li.lang", { has: page.getByText("Nepal Bhasa", { exact: true }) });
+  await newaRow.scrollIntoViewIfNeeded();
+  const moreBtn = newaRow.locator("button.row-more");
+  await moreBtn.click();
+  await expect(moreBtn).toHaveAttribute("aria-expanded", "true");
+  await expect(newaRow.locator(".row-drawer")).toHaveAttribute("data-state", "open");
+  await page.waitForTimeout(260);
+  const btnBox = (await moreBtn.boundingBox())!;
+  const chevBox = (await moreBtn.locator("path.chevron").boundingBox())!;
+  expect(chevBox.x).toBeGreaterThanOrEqual(btnBox.x);
+  expect(chevBox.y).toBeGreaterThanOrEqual(btnBox.y);
+  expect(chevBox.x + chevBox.width).toBeLessThanOrEqual(btnBox.x + btnBox.width + 1);
+  expect(chevBox.y + chevBox.height).toBeLessThanOrEqual(btnBox.y + btnBox.height + 1);
+  await moreBtn.click();
+  await expect(moreBtn).toHaveAttribute("aria-expanded", "false");
+  await expect(newaRow.locator(".row-drawer")).toHaveCount(0);
 
   // 4. Clicking 'All N models' in Verified voices opens an in-place modal dialog
   await page.locator("section.voices").scrollIntoViewIfNeeded();
@@ -191,36 +221,36 @@ test("mother tongues precede verified voices, models popup opens in place, and s
   // 5. Each shelf shows max 6 cards per page; right arrow reveals next 6 and unlocks left arrow
   const tts = page.locator(".shelf-tts");
   const stt = page.locator(".shelf-stt");
-  await expect(tts.locator(".voices-range")).toHaveText("1–6 of 37");
+  await expect(tts.locator(".voices-range")).toHaveText("1–6 of 35");
   await expect(tts.locator(".pager-prev")).toHaveCount(0);
-  await expect(stt.locator(".voices-range")).toHaveText("1–6 of 36");
+  await expect(stt.locator(".voices-range")).toHaveText("1–6 of 34");
   await expect(stt.locator(".pager-prev")).toHaveCount(0);
   await expect(stt.locator(".pager-next")).toBeVisible();
   await page.getByRole("button", { name: "Global Open" }).click();
   await page.locator("section.voices").scrollIntoViewIfNeeded();
   await expect(tts.locator(".pager-prev")).toHaveCount(0);
   await expect(tts.locator(".pager-next")).toBeVisible();
-  await expect(tts.locator(".voices-range")).toHaveText("1–6 of 45");
+  await expect(tts.locator(".voices-range")).toHaveText("1–6 of 43");
   await tts.locator(".pager-next").click();
   await expect(tts.locator(".pager-prev")).toBeVisible();
-  await expect(tts.locator(".voices-range")).toHaveText("7–12 of 45");
+  await expect(tts.locator(".voices-range")).toHaveText("7–12 of 43");
   for (let i = 0; i < 5; i++) await tts.locator(".pager-next").click();
-  await expect(tts.locator(".voices-range")).toHaveText("37–42 of 45");
+  await expect(tts.locator(".voices-range")).toHaveText("37–42 of 43");
   await page.waitForTimeout(240);
   const prevXMid = Math.round((await tts.locator(".pager-prev").boundingBox())!.x);
   await tts.locator(".pager-next").click();
-  await expect(tts.locator(".voices-range")).toHaveText("43–45 of 45");
+  await expect(tts.locator(".voices-range")).toHaveText("43–43 of 43");
   await expect(tts.locator(".pager-next")).toHaveCount(0);
   expect(Math.round((await tts.locator(".pager-prev").boundingBox())!.x)).toBe(prevXMid);
   for (let i = 0; i < 7; i++) await tts.locator(".pager-prev").click();
-  await expect(tts.locator(".voices-range")).toHaveText("1–6 of 45");
+  await expect(tts.locator(".voices-range")).toHaveText("1–6 of 43");
   await expect(tts.locator(".pager-prev")).toHaveCount(0);
   await expect(stt.locator(".pager-prev")).toHaveCount(0);
-  await expect(stt.locator(".voices-range")).toHaveText("1–6 of 49");
+  await expect(stt.locator(".voices-range")).toHaveText("1–6 of 51");
   await stt.locator(".pager-next").click();
   await expect(stt.locator(".pager-prev")).toBeVisible();
-  await expect(stt.locator(".voices-range")).toHaveText("7–12 of 49");
-  await expect(tts.locator(".voices-range")).toHaveText("1–6 of 45");
+  await expect(stt.locator(".voices-range")).toHaveText("7–12 of 51");
+  await expect(tts.locator(".voices-range")).toHaveText("1–6 of 43");
   await checkWidth(page);
 });
 
@@ -356,7 +386,7 @@ test("dark room presents TTS and STT shelves with a modality-switching models di
   await expect(room.getByRole("heading", { name: "Text to Speech (TTS)" })).toBeVisible();
   await expect(room.getByRole("heading", { name: "Speech Recognition (STT)" })).toBeVisible();
   const stt = room.locator(".shelf-stt");
-  await expect(stt.locator(".shelf-meta")).toContainText("36 languages · 11 models · spoken by 77.9% of Nepal");
+  await expect(stt.locator(".shelf-meta")).toContainText("34 languages · 11 models · spoken by 77.9% of Nepal");
   const nepali = stt.locator("li.voice").first();
   await expect(nepali).toContainText("Shrota Tiny v9");
   await expect(nepali.locator('a[href="https://nikithamal.github.io/asr/"]')).toHaveText("Live demo");

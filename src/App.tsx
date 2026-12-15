@@ -103,6 +103,73 @@ function useAnimatedOpen(isOpen: boolean, exitMs = 190): Readonly<{ mounted: boo
   return { mounted, state: isOpen ? "open" : "closing" };
 }
 
+/** Keeps an inline drawer mounted through its 0fr <-> 1fr CSS grid transition in both directions. */
+function useDrawerState(isOpen: boolean, durationMs = 260): Readonly<{ mounted: boolean; expanded: boolean }> {
+  const [mounted, setMounted] = useState(isOpen);
+  const [expanded, setExpanded] = useState(isOpen);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      setMounted(isOpen);
+      setExpanded(isOpen);
+      return;
+    }
+    if (isOpen) {
+      setMounted(true);
+      let raf2 = 0;
+      const raf1 = window.requestAnimationFrame(() => {
+        raf2 = window.requestAnimationFrame(() => setExpanded(true));
+      });
+      return () => {
+        window.cancelAnimationFrame(raf1);
+        window.cancelAnimationFrame(raf2);
+      };
+    }
+    setExpanded(false);
+    const timer = window.setTimeout(() => setMounted(false), durationMs);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, durationMs]);
+
+  return { mounted, expanded };
+}
+
+/** Canonical models.json entry builder shared by the rail preview and the interactive PR modal. */
+function buildModelEntry(input: {
+  name: string;
+  lab: string;
+  labUrl: string;
+  modelUrl: string;
+  demoUrl?: string;
+  scope: VoiceModelEntry["scope"];
+  modality: ModelModality;
+  availability: ModelAvailability;
+  status: VoiceModelEntry["status"];
+  censusLanguageId: string;
+  modelLicense: string;
+  verifiedAt: string;
+  notes?: string;
+}): VoiceModelEntry {
+  const demo = input.demoUrl?.trim();
+  const notes = input.notes?.trim();
+  return {
+    id: slugifyId(`${input.lab}-${input.name}`),
+    name: input.name,
+    lab: input.lab,
+    labUrl: input.labUrl,
+    modelUrl: input.modelUrl,
+    ...(demo ? { demoUrl: demo } : {}),
+    scope: input.scope,
+    modality: input.modality,
+    availability: input.availability,
+    status: input.status,
+    censusLanguageIds: [input.censusLanguageId],
+    modelLicense: input.modelLicense,
+    verifiedAt: input.verifiedAt,
+    ...(notes ? { notes } : {}),
+    sample: null,
+  };
+}
+
 /** Prevents the page underneath from scrolling while a dialog or mobile bottom sheet is open. */
 function useBodyScrollLock(locked: boolean): void {
   useEffect(() => {
@@ -914,6 +981,7 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
                   mode={mapMode}
                   languages={languages}
                   topSilent={topSilentNational}
+                  verifiedDate={verifiedDate}
                   onSelect={select}
                   onContribute={onContribute}
                 />
@@ -1694,6 +1762,7 @@ function LanguageRow(props: {
   // A row's own pick holds until the map's modality changes the default for every row.
   const [pick, setPick] = useState<Readonly<{ base: ModelModality; tab: ModelModality }> | null>(null);
   const [open, setOpen] = useState(false);
+  const drawer = useDrawerState(open, 260);
   const tab = pick !== null && pick.base === props.defaultTab ? pick.tab : props.defaultTab;
   const status = dual[tab];
   const models = status.kind === "silent" ? [] : status.models;
@@ -1702,6 +1771,8 @@ function LanguageRow(props: {
   const native = nativeOf(lang);
   const rowId = `models-${lang.id}-${tab}`;
   const code = tab.toUpperCase();
+  const isPlayingHere = lead?.sample != null && player.audio.clipId === lead.id && player.audio.state !== "idle";
+  const playingDrawer = useDrawerState(isPlayingHere, 220);
 
   return (
     <li class={`lang ${lead === undefined ? "is-silent" : "is-covered"}`} data-tab={tab}>
@@ -1772,14 +1843,22 @@ function LanguageRow(props: {
           </span>
         </span>
       </div>
-      {lead?.sample != null && player.audio.clipId === lead.id && player.audio.state !== "idle" && (
-        <div class="row-detail">
-          <NowPlaying model={lead} audio={player.audio} />
+      {playingDrawer.mounted && lead !== undefined && (
+        <div class="row-drawer" data-state={playingDrawer.expanded ? "open" : "closing"}>
+          <div class="row-drawer-inner">
+            <div class="row-detail">
+              <NowPlaying model={lead} audio={player.audio} />
+            </div>
+          </div>
         </div>
       )}
-      {open && (
-        <div class="row-detail" id={rowId}>
-          <ModelList models={models} player={player} />
+      {drawer.mounted && models.length > 1 && (
+        <div class="row-drawer" id={rowId} data-state={drawer.expanded ? "open" : "closing"}>
+          <div class="row-drawer-inner">
+            <div class="row-detail">
+              <ModelList models={models} player={player} />
+            </div>
+          </div>
         </div>
       )}
     </li>
@@ -1794,21 +1873,62 @@ function NationalRail(props: {
   mode: MapModalityMode;
   languages: ReadonlyMap<string, LanguageMeta>;
   topSilent: LanguageMeta | null;
+  verifiedDate: string;
   onSelect: (slug: string) => void;
   onContribute: OnContribute;
 }): JSX.Element {
   const { mode } = props;
+  const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    },
+    [],
+  );
   const pct = (d: DistrictRecord): number => {
     const c = props.coverage.get(d.slug);
     return c === undefined ? 0 : modeShare(c, mode);
   };
   const silent = [...props.districts].sort((a, b) => pct(a) - pct(b)).slice(0, 6);
   const sampleLang = props.topSilent;
-  const sampleName = sampleLang !== null ? splitName(sampleLang).main : "Maithili";
-  const sampleId = sampleLang?.id ?? "mait1250";
+  const sampleName = sampleLang !== null ? splitName(sampleLang).main : "Bhojpuri";
+  const sampleId = sampleLang?.id ?? "bhoj1244";
   const sampleSlug = slugifyId(sampleName);
   const modality: ModelModality = mode === "stt" ? "stt" : "tts";
   const suffix = modality === "tts" ? "TTS" : "ASR";
+  const sampleJson = JSON.stringify(
+    buildModelEntry({
+      name: `${sampleName} ${suffix}`,
+      lab: "Your lab",
+      labUrl: "https://huggingface.co/your-lab",
+      modelUrl: `https://huggingface.co/your-lab/${sampleSlug}-${suffix.toLowerCase()}`,
+      scope: "nepal_lab",
+      modality,
+      availability: "open_weight",
+      status: "verified",
+      censusLanguageId: sampleId,
+      modelLicense: "CC BY-SA 4.0",
+      verifiedAt: props.verifiedDate,
+    }),
+    null,
+    2,
+  );
+
+  async function copySample(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(sampleJson);
+      setCopied(true);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopied(false);
+        copyTimerRef.current = null;
+      }, 2200);
+    } catch {
+      setCopied(false);
+    }
+  }
+
   return (
     <>
       <div class="card" data-mode={mode}>
@@ -1842,19 +1962,21 @@ function NationalRail(props: {
       <div class="card">
         <h2>Add a model via pull request</h2>
         <p>
-          Every verified model is one entry in <code>data/models.json</code>. Click any <strong>Add TTS</strong> or{" "}
-          <strong>Add STT</strong> language to pre-fill its entry, including its live model page link.
+          Every verified model is one object in <code>data/models.json</code>. Click any <strong>Add TTS</strong> or{" "}
+          <strong>Add STT</strong> row to pre-fill this exact schema.
         </p>
-        <pre class="snippet" aria-label="Example entry">
-          <code>{`{
-  "name": "${sampleName} ${suffix}",
-  "lab": "Your lab",
-  "modelUrl": "https://huggingface.co/your-lab/${sampleSlug}-${suffix.toLowerCase()}",
-  "modality": "${modality}",
-  "censusLanguageIds": ["${sampleId}"],
-  "status": "verified"
-}`}</code>
-        </pre>
+        <div class="snippet-shell">
+          <div class="snippet-bar">
+            <span>data/models.json</span>
+            <button type="button" class="snippet-copy" onClick={() => void copySample()}>
+              {copied ? <CheckIcon /> : <CopyIcon />}
+              {copied ? "Copied" : "Copy"}
+            </button>
+          </div>
+          <pre class="snippet" aria-label="Example entry">
+            <code>{sampleJson}</code>
+          </pre>
+        </div>
         <div class="card-actions">
           {sampleLang !== null && (
             <button
@@ -2027,10 +2149,12 @@ function ContributeModal(props: {
   const [lab, setLab] = useState("Your lab");
   const [labUrl, setLabUrl] = useState("https://huggingface.co/your-lab");
   const [modelUrl, setModelUrl] = useState(defaultUrl(modality));
+  const [demoUrl, setDemoUrl] = useState("");
   const [scope, setScope] = useState<VoiceModelEntry["scope"]>("nepal_lab");
   const [availability, setAvailability] = useState<ModelAvailability>("open_weight");
   const [status, setStatus] = useState<VoiceModelEntry["status"]>("verified");
   const [license, setLicense] = useState("CC BY-SA 4.0");
+  const [notes, setNotes] = useState("");
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
 
@@ -2058,21 +2182,21 @@ function ContributeModal(props: {
     setModality(next);
   }
 
-  const entry: VoiceModelEntry = {
-    id: slugifyId(`${lab}-${name}`),
+  const entry = buildModelEntry({
     name: name.trim() || defaultName(modality),
     lab: lab.trim() || "Your lab",
     labUrl: labUrl.trim() || "https://huggingface.co/your-lab",
     modelUrl: modelUrl.trim() || defaultUrl(modality),
+    demoUrl,
     scope,
     modality,
     availability,
     status,
-    censusLanguageIds: [lang.id],
+    censusLanguageId: lang.id,
     modelLicense: license.trim() || "CC BY-SA 4.0",
     verifiedAt: verifiedDate,
-    sample: null,
-  };
+    notes,
+  });
   const json = JSON.stringify(entry, null, 2);
 
   async function copyJson(): Promise<void> {
@@ -2127,8 +2251,9 @@ function ContributeModal(props: {
 
         <div class="modal-body">
           <p class="modal-lead">
-            Paste this entry into <code>data/models.json</code> and open a pull request. Adding a{" "}
-            <code>modelUrl</code> automatically creates a live <strong>Model page</strong> link on BoliAtlas.
+            Paste this entry into <code>data/models.json</code> and open a pull request. <code>modelUrl</code> creates
+            the <strong>Model page</strong> link; adding <code>demoUrl</code> also pairs a <strong>Live demo</strong>{" "}
+            button.
           </p>
 
           <div class="pr-form">
@@ -2151,13 +2276,33 @@ function ContributeModal(props: {
               <span>Lab or creator</span>
               <input type="text" value={lab} onInput={(e) => setLab(e.currentTarget.value)} />
             </label>
-            <label class="field field-wide">
-              <span>Model page URL (shown on the Model page button)</span>
-              <input type="url" value={modelUrl} onInput={(e) => setModelUrl(e.currentTarget.value)} />
+            <label class="field">
+              <span>Model page URL</span>
+              <input type="url" name="modelUrl" value={modelUrl} onInput={(e) => setModelUrl(e.currentTarget.value)} />
             </label>
-            <label class="field field-wide">
+            <label class="field">
+              <span>Live demo URL (optional)</span>
+              <input
+                type="url"
+                name="demoUrl"
+                placeholder="https://example.org/demo"
+                value={demoUrl}
+                onInput={(e) => setDemoUrl(e.currentTarget.value)}
+              />
+            </label>
+            <label class="field">
               <span>Lab URL</span>
-              <input type="url" value={labUrl} onInput={(e) => setLabUrl(e.currentTarget.value)} />
+              <input type="url" name="labUrl" value={labUrl} onInput={(e) => setLabUrl(e.currentTarget.value)} />
+            </label>
+            <label class="field">
+              <span>Notes (optional)</span>
+              <input
+                type="text"
+                name="notes"
+                placeholder="Architecture, corpus, or benchmark"
+                value={notes}
+                onInput={(e) => setNotes(e.currentTarget.value)}
+              />
             </label>
             <label class="field">
               <span>Filter group</span>

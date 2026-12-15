@@ -93,8 +93,8 @@ export function validateAll(atlas: AtlasBundle, map: MapBundle, rootDir = ROOT):
   }
   assert.equal(observations, 2286);
   const national = computeDualNationalCoverage(atlas, "nepal_lab");
-  assert.equal(national.tts.proportion, 0.7820340482896753, "National TTS coverage drift");
-  assert.equal(national.stt.proportion, 0.7786878658076246, "National STT coverage drift");
+  assert.equal(national.tts.proportion, 0.7819618716924346, "National TTS coverage drift");
+  assert.equal(national.stt.proportion, 0.7786156892103839, "National STT coverage drift");
   const tts = getVerifiedLanguageSet(atlas.models, "nepal_lab", "tts");
   const stt = getVerifiedLanguageSet(atlas.models, "nepal_lab", "stt");
   for (const [slug, expected] of Object.entries({

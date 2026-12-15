@@ -17,8 +17,8 @@ const bhojpuri: VoiceModelEntry = {
 
 test("national totals partition the union without double counting", () => {
   for (const [filter, counts, shares] of [
-    ["nepal_lab", [37, 36, 36, 37], [0.7820340482896753, 0.7786878658076246, 0.7786878658076246, 0.7820340482896753]],
-    ["all", [45, 49, 45, 49], [0.8916832604263981, 0.8996866678475512, 0.8916832604263981, 0.8996866678475512]],
+    ["nepal_lab", [35, 34, 34, 35], [0.7819618716924346, 0.7786156892103839, 0.7786156892103839, 0.7819618716924346]],
+    ["all", [43, 51, 43, 51], [0.8910772856031038, 0.9407781933275357, 0.8910772856031038, 0.9407781933275357]],
   ] as const) {
     const dual = computeDualNationalCoverage(atlas, filter);
     assert.deepEqual([dual.tts.coveredLanguageCount, dual.stt.coveredLanguageCount, dual.bothLanguageCount, dual.eitherLanguageCount], counts);
