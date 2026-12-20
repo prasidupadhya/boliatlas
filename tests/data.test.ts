@@ -8,10 +8,10 @@ import { computeDistrictCoverage, formatPct, getVerifiedLanguageSet } from "../s
 
 const atlas = compileAtlasData();
 
-test("the registry compiles all 49 verified models with mapped language metadata", () => {
-  assert.equal(atlas.models.length, 49);
-  assert.equal(new Set(atlas.models.map(model => model.id)).size, 49);
-  for (const [scope, tts, stt] of [["nepal_lab", 14, 11], ["global_open", 18, 6]] as const) {
+test("the registry compiles all 61 verified models with mapped language metadata", () => {
+  assert.equal(atlas.models.length, 61);
+  assert.equal(new Set(atlas.models.map(model => model.id)).size, 61);
+  for (const [scope, tts, stt] of [["nepal_lab", 20, 15], ["global_open", 19, 7]] as const) {
     const models = atlas.models.filter(model => model.scope === scope && model.status === "verified");
     assert.equal(models.filter(model => model.modality === "tts").length, tts);
     assert.equal(models.filter(model => model.modality === "stt" && model.sample === null).length, stt);

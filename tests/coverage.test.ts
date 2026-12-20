@@ -17,8 +17,8 @@ const bhojpuri: VoiceModelEntry = {
 
 test("national totals partition the union without double counting", () => {
   for (const [filter, counts, shares] of [
-    ["nepal_lab", [35, 33, 33, 35], [0.7819618716924346, 0.7785848298576444, 0.7785848298576444, 0.7819618716924346]],
-    ["all", [42, 51, 42, 51], [0.8892432114052876, 0.9407781933275357, 0.8892432114052876, 0.9407781933275357]],
+    ["nepal_lab", [35, 34, 34, 35], [0.7819618716924346, 0.7786156892103839, 0.7786156892103839, 0.7819618716924346]],
+    ["all", [44, 51, 44, 51], [0.8989592443271422, 0.9407781933275357, 0.8989592443271422, 0.9407781933275357]],
   ] as const) {
     const dual = computeDualNationalCoverage(atlas, filter);
     assert.deepEqual([dual.tts.coveredLanguageCount, dual.stt.coveredLanguageCount, dual.bothLanguageCount, dual.eitherLanguageCount], counts);
@@ -33,8 +33,8 @@ test("national totals partition the union without double counting", () => {
 test("omitting modality includes both kinds of Nepali models", () => {
   const tts = getModelsForLanguage(atlas.models, "nepa1254", "nepal_lab", "tts");
   const stt = getModelsForLanguage(atlas.models, "nepa1254", "nepal_lab", "stt");
-  assert.equal(tts.length, 10);
-  assert.equal(stt.length, 10);
+  assert.equal(tts.length, 16);
+  assert.equal(stt.length, 13);
   assert.deepEqual(getModelsForLanguage(atlas.models, "nepa1254", "nepal_lab"), [...tts, ...stt]);
   assert(!isModelInFilter(stt[0]!, "all", "tts"));
   assert(isModelInFilter(stt[0]!, "nepal_lab"));
@@ -52,8 +52,8 @@ test("language status separates playback from recognition and respects scope", (
   assert.equal(getLanguageCoverageStatus(atlas.models, "nepa1254", "all").kind, "playable");
   assert.equal(getDualLanguageStatus(atlas.models, "bhoj1244", "nepal_lab").stt.kind, "silent");
   assert.equal(getDualLanguageStatus(atlas.models, "bhoj1244", "all").stt.kind, "verified_no_audio");
-  assert.equal(getLanguageCoverageStatus(atlas.models, "maga1260", "all", "tts").kind, "silent");
-  assert.equal(getLanguageCoverageStatus(atlas.models, "maga1260", "all").kind, "verified_no_audio");
+  assert.equal(getLanguageCoverageStatus(atlas.models, "bajj1234", "all", "tts").kind, "silent");
+  assert.equal(getLanguageCoverageStatus(atlas.models, "bajj1234", "all").kind, "verified_no_audio");
 });
 
 test("district overlap and largest gaps distinguish neither from just one missing modality", () => {
