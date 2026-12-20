@@ -43,6 +43,8 @@ test("national map loads without overflow or unsolicited audio", async ({ page }
   await expect(page.locator(".hero-stat-silent .hero-stat-val")).toHaveText("21.8%");
   await expect(page.locator(".hero-stat-tts")).toContainText("35 of 124 languages");
   await expect(page.locator(".hero-stat-stt")).toContainText("34 of 124 languages");
+  await expect(page.locator(".colophon time")).toHaveText("20 December 2026");
+  await expect(page.locator(".colophon time")).toHaveAttribute("datetime", "2026-12-20");
   await expect(page.locator("svg path[data-district-slug]")).toHaveCount(77);
   await checkWidth(page);
   const village = page.locator('canvas[data-village-backdrop="true"]');

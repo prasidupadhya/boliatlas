@@ -34,6 +34,12 @@ export interface AppProps {
 }
 
 const REPO_URL = "https://github.com/prasidupadhya/boliatlas";
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+// "2026-12-20" -> "20 December 2026", without Date parsing so no time zone can shift the day.
+const formatDay = (iso: string): string => {
+  const [y, m, d] = iso.split("-");
+  return `${Number(d)} ${MONTHS[Number(m) - 1]} ${y}`;
+};
 const MODELS_FILE_URL = `${REPO_URL}/blob/main/data/models.json`;
 const COLLAPSED_ROWS = 12;
 const LEGEND_TICKS = [0, 25, 50, 75, 100] as const;
@@ -607,6 +613,10 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
     () => atlas.languages.filter((l) => l.id !== "Unknown").length,
     [atlas],
   );
+  const lastUpdated = useMemo(
+    () => atlas.models.reduce((latest, m) => (m.verifiedAt > latest ? m.verifiedAt : latest), ""),
+    [atlas],
+  );
   const verifiedDate = atlas.generatedAt.slice(0, 10);
   const pctLabel = (c: DualCov): string =>
     mapMode === "both" ? `TTS ${formatPct(c.ttsProportion)} · STT ${formatPct(c.sttProportion)}` : formatPct(modeShare(c, mapMode));
@@ -1072,7 +1082,10 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
           <p class="colophon">
             <span>
               <span class="notranslate">boliatlas</span> · Open data, open source · {namedLanguageCount}{" "}
-              languages mapped across 77 districts
+              languages mapped across 77 districts · Last updated{" "}
+              <time class="num" dateTime={lastUpdated}>
+                {formatDay(lastUpdated)}
+              </time>
             </span>
             <a href={REPO_URL} rel="noopener" target="_blank">
               GitHub
