@@ -1,0 +1,98 @@
+{
+  "checkedAt": "2026-12-21",
+  "labs": {
+    "Nikit Hamal": { "url": "https://github.com/NikitHamal" },
+    "Naamche Labs": { "people": "Published by Arjan Chaudhary" },
+    "Pulchowk Campus (IOE, TU)": {
+      "people": "Diwas Shrestha, Aagav Ojha and Aabartan Man Karmacharya, supervised by Asst. Prof. Sanjivan Satyal"
+    },
+    "Kathmandu University ILPRL": {
+      "people": "Rishikesh Kumar Sharma, Safal Narshing Shrestha, Jenny Poudel, Rupak Tiwari, Arju Shrestha, Rupak Raj Ghimire and Bal Krishna Bal",
+      "paper": "https://arxiv.org/abs/2603.07554"
+    },
+    "AI Lab Pvt. Ltd.": {
+      "people": "Jeevan Neupane, Janardan Bhetwal, Kshitiz Paudel, Anup Aryal and Bipin Bashyal"
+    }
+  },
+  "data": [
+    {
+      "name": "National Population and Housing Census 2021",
+      "by": "National Statistics Office, Government of Nepal",
+      "url": "https://nsonepal.gov.np/",
+      "license": "Official statistics",
+      "use": "Every mother-tongue count behind the map"
+    },
+    {
+      "name": "Nepal: Languages",
+      "by": "CLEAR Global, on the Humanitarian Data Exchange",
+      "url": "https://data.humdata.org/dataset/nepal-languages",
+      "license": "CC BY-SA",
+      "use": "Language shares for the country and all 77 districts"
+    },
+    {
+      "name": "nepali-geo-pro-max",
+      "by": "l3lackcurtains, from Survey Department of Nepal boundaries",
+      "url": "https://github.com/l3lackcurtains/nepali-geo-pro-max",
+      "license": "MIT",
+      "use": "The official 2020 Chuche map, 77 districts"
+    },
+    {
+      "name": "Glottolog",
+      "by": "Max Planck Institute for Evolutionary Anthropology",
+      "url": "https://glottolog.org/",
+      "license": "CC BY 4.0",
+      "use": "Language codes such as nepa1254 for Nepali"
+    }
+  ],
+  "models": [
+    { "name": "IndicF5", "by": "AI4Bharat", "url": "https://huggingface.co/ai4bharat/IndicF5", "usedBy": ["naamche-swar", "bhojpuri-f5-tts"] },
+    { "name": "F5-TTS", "by": "SWivid", "url": "https://github.com/SWivid/F5-TTS", "usedBy": ["ampixa-tiny-swar"] },
+    { "name": "Swar", "by": "Naamche Labs", "url": "https://huggingface.co/Aarjan/swar", "usedBy": ["ampixa-tiny-swar"] },
+    { "name": "Audio8-TTS-Preview 0.1B", "by": "Audio8", "url": "https://huggingface.co/Audio8/Audio8-TTS-Preview-0.1b", "usedBy": ["ampixa-eka-tts"] },
+    { "name": "OmniVoice", "by": "k2-fsa", "url": "https://huggingface.co/k2-fsa/OmniVoice", "usedBy": ["ampixa-dua-tts"] },
+    { "name": "ZipVoice", "by": "k2-fsa", "url": "https://huggingface.co/k2-fsa/ZipVoice", "usedBy": ["artpark-dhvaani-0-5"] },
+    { "name": "Qwen3-TTS 0.6B Base", "by": "Qwen, Alibaba Cloud", "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base", "usedBy": ["ngo-nepali-tts-v1"] },
+    { "name": "nepali-vits-tts", "by": "Prasant Bagale (Dragneel)", "url": "https://huggingface.co/Dragneel/nepali-vits-tts", "usedBy": ["pulchowk-codemix-vits"] },
+    { "name": "Whisper Large v3 Turbo", "by": "OpenAI", "url": "https://huggingface.co/openai/whisper-large-v3-turbo", "usedBy": ["himalaya-whisper-turbo", "ailab-codemix-whisper-turbo"] },
+    { "name": "Whisper Large v3", "by": "OpenAI", "url": "https://huggingface.co/openai/whisper-large-v3", "usedBy": ["ngo-nepali-asr-v3"] },
+    { "name": "Whisper Tiny", "by": "OpenAI", "url": "https://huggingface.co/openai/whisper-tiny", "usedBy": ["whisper-tiny-maithili"] },
+    { "name": "Qwen3-ASR 1.7B", "by": "Qwen, Alibaba Cloud", "url": "https://huggingface.co/Qwen/Qwen3-ASR-1.7B", "usedBy": ["sidskarki-qwen3-asr-nepali"] },
+    { "name": "IndicConformer (Nepali)", "by": "AI4Bharat", "url": "https://huggingface.co/ai4bharat/indicconformer_stt_ne_hybrid_ctc_rnnt_large", "usedBy": ["ailab-codemix-asr"] },
+    { "name": "SraVaani 1.0", "by": "SPIRE Lab, IISc and ARTPARK", "url": "https://huggingface.co/ARTPARK-IISc/SraVaani-1.0", "usedBy": ["ailab-codemix-sravaani", "artpark-sravaani-1-5"] },
+    { "name": "Canary 1B v2", "by": "NVIDIA", "url": "https://huggingface.co/nvidia/canary-1b-v2", "usedBy": ["bodhan-indic-transcribe-core"] },
+    { "name": "icefall", "by": "k2-fsa", "url": "https://github.com/k2-fsa/icefall", "usedBy": ["ampixa-sanoasr"] }
+  ],
+  "datasets": [
+    { "name": "Rasa", "by": "AI4Bharat", "url": "https://huggingface.co/datasets/ai4bharat/Rasa", "usedBy": ["ampixa-tiny-swar", "ngo-nepali-tts-v1", "ngo-nepali-asr-v3", "chhatramani-nepali-matcha-tts"] },
+    { "name": "IndicVoices", "by": "AI4Bharat", "url": "https://huggingface.co/datasets/ai4bharat/IndicVoices", "usedBy": ["naamche-kriti-telephony", "ngo-nepali-asr-v3"] },
+    { "name": "IndicVoices-R", "by": "AI4Bharat", "url": "https://huggingface.co/datasets/ai4bharat/indicvoices_r", "usedBy": ["ampixa-tiny-swar"] },
+    { "name": "Nwāchā Munā", "by": "Kathmandu University ILPRL", "url": "https://huggingface.co/datasets/ilprl-docse/Nwacha_Muna_A_Newari_ASR_Dataset", "usedBy": ["ilprl-nwachamuna-asr"] },
+    { "name": "Common Voice 22", "by": "Mozilla and its volunteers", "url": "https://commonvoice.mozilla.org/", "usedBy": ["ngo-nepali-tts-v1", "ngo-nepali-asr-v3"] },
+    { "name": "OpenSLR 54, Nepali speech", "by": "Google", "url": "https://www.openslr.org/54/", "usedBy": ["sidskarki-qwen3-asr-nepali", "ailab-codemix-asr", "ailab-codemix-whisper-turbo", "ailab-codemix-sravaani"] },
+    { "name": "OpenSLR 43, Nepali TTS", "by": "Google", "url": "https://www.openslr.org/43/", "usedBy": ["pulchowk-codemix-vits"] },
+    { "name": "nepali-cs-asr", "by": "Sailesh Dahal", "url": "https://huggingface.co/datasets/saileshbro/nepali-cs-asr", "usedBy": ["ailab-codemix-asr", "ailab-codemix-whisper-turbo", "ailab-codemix-sravaani"] },
+    { "name": "Nepali Parliament speech", "by": "Kiran Pantha", "url": "https://huggingface.co/datasets/kiranpantha/no-filter-raw-NepaliParliamentDSv2", "usedBy": ["naamche-kriti-telephony"] },
+    { "name": "SLR combined Nepali", "by": "lilgoose7777", "url": "https://huggingface.co/datasets/lilgoose7777/slr-combined-nepali-tts2", "usedBy": ["himalaya-whisper-turbo"] },
+    { "name": "SYSPIN", "by": "SPIRE Lab, IISc Bengaluru", "url": "https://syspin.iisc.ac.in/datasets", "usedBy": ["bhojpuri-f5-tts", "whisper-tiny-maithili"] },
+    { "name": "Vaani", "by": "ARTPARK-IISc", "url": "https://huggingface.co/datasets/ARTPARK-IISc/Vaani", "usedBy": ["artpark-sravaani-1", "artpark-sravaani-1-5"] },
+    { "name": "YODAS2", "by": "ESPnet", "url": "https://huggingface.co/datasets/espnet/yodas2", "usedBy": ["naamche-kriti-telephony"] },
+    { "name": "FLEURS", "by": "Google", "url": "https://huggingface.co/datasets/google/fleurs", "usedBy": ["meta-mms-1b-all"] },
+    { "name": "GLOBE, annotated", "by": "AI4Bharat", "url": "https://huggingface.co/datasets/ai4b-hf/GLOBE-annotated", "usedBy": ["ai4bharat-indic-parler-tts"] },
+    { "name": "LJSpeech", "by": "Keith Ito and Linda Johnson", "url": "https://keithito.com/LJ-Speech-Dataset/", "usedBy": ["pulchowk-codemix-vits"] },
+    { "name": "LibriSpeech", "by": "Vassil Panayotov et al.", "url": "https://www.openslr.org/12/", "usedBy": ["ampixa-sanoasr"] }
+  ],
+  "tools": [
+    { "name": "Plus Jakarta Sans", "by": "Tokotype", "url": "https://github.com/tokotype/PlusJakartaSans", "license": "OFL 1.1", "use": "Latin typeface" },
+    { "name": "Mukta", "by": "Girish Dalvi, Ek Type", "url": "https://github.com/EkType/Mukta", "license": "OFL 1.1", "use": "Devanagari typeface" },
+    { "name": "Noto Sans Limbu", "by": "The Noto Project Authors", "url": "https://github.com/notofonts/limbu", "license": "OFL 1.1", "use": "Limbu script" },
+    { "name": "Noto Sans Newa", "by": "The Noto Project Authors", "url": "https://github.com/notofonts/newa", "license": "OFL 1.1", "use": "Newa script" },
+    { "name": "Preact", "by": "Jason Miller and contributors", "url": "https://github.com/preactjs/preact", "license": "MIT", "use": "Interface" },
+    { "name": "three.js", "by": "mrdoob and contributors", "url": "https://github.com/mrdoob/three.js", "license": "MIT", "use": "The village scene" },
+    { "name": "mapshaper", "by": "Matthew Bloch", "url": "https://github.com/mbloch/mapshaper", "license": "MPL 2.0", "use": "Simplifying district boundaries" },
+    { "name": "resvg-js", "by": "The resvg-js contributors", "url": "https://github.com/thx/resvg-js", "license": "MPL 2.0", "use": "Share cards and icons" },
+    { "name": "esbuild", "by": "Evan Wallace", "url": "https://esbuild.github.io/", "license": "MIT", "use": "Bundling" },
+    { "name": "Zod", "by": "Colin McDonnell", "url": "https://zod.dev/", "license": "MIT", "use": "Data checks" },
+    { "name": "csv-parse", "by": "Adaltas", "url": "https://csv.js.org/", "license": "MIT", "use": "Reading the census files" },
+    { "name": "Playwright", "by": "Microsoft", "url": "https://playwright.dev/", "license": "Apache 2.0", "use": "Browser tests" }
+  ]
+}

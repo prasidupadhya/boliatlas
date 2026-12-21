@@ -108,6 +108,7 @@ button {
 h1,
 h2,
 h3,
+h4,
 p {
   margin: 0;
 }
@@ -256,7 +257,8 @@ p {
   top: 12px;
 }
 
-main:focus {
+main:focus,
+.modal:focus {
   outline: none;
 }
 
@@ -367,6 +369,7 @@ main:focus {
   font-weight: 500;
 }
 .toplinks a {
+  padding: 4px 0;
   color: var(--muted);
   text-decoration: none;
   transition: color 160ms var(--ease);
@@ -457,6 +460,10 @@ main:focus {
 }
 .glide-tab:hover {
   color: var(--ink);
+}
+/* Until the sliding pill is placed by script, the selected tab carries its own background. */
+.glide-tabs:not(:has(.glide-active[data-visible])) .glide-tab[data-selected] {
+  background: var(--ink);
 }
 .glide-tab[data-selected],
 .glide-tab[data-selected]:hover {
@@ -637,10 +644,10 @@ button.hero-stat:hover {
   background: rgba(17, 17, 16, 0.025);
 }
 .hero-stat.is-dim {
-  opacity: 0.45;
+  opacity: 0.8;
 }
 .hero-stat.is-dim:hover {
-  opacity: 0.8;
+  opacity: 1;
 }
 .hero-stat-label {
   display: inline-flex;
@@ -911,7 +918,7 @@ button.hero-stat:hover {
 
 .map-foot {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 16px 32px;
@@ -991,6 +998,7 @@ button.hero-stat:hover {
 }
 .credit-line {
   font-size: 12px;
+  line-height: 14px;
   color: var(--muted);
 }
 
@@ -1131,8 +1139,10 @@ button.hero-stat:hover {
   list-style: none;
   border-top: 1px solid var(--rule-dark);
 }
-.voice-grid[aria-hidden="true"] {
-  pointer-events: none;
+/* Pages off screen stay hidden, but only once the slide has finished. */
+.voice-grid[inert] {
+  visibility: hidden;
+  transition: visibility 0s 420ms;
 }
 .voice {
   display: flex;
@@ -1419,9 +1429,9 @@ button.hero-stat:hover {
   color: var(--white);
 }
 .play.is-error {
-  border-color: var(--crimson);
+  border-color: #ff8c9e;
   background: transparent;
-  color: var(--crimson);
+  color: #ff8c9e;
 }
 .clip-time {
   font-size: 13px;
@@ -1434,7 +1444,7 @@ button.hero-stat:hover {
   appearance: none;
   display: block;
   width: 100%;
-  height: 16px;
+  height: 24px;
   margin: 0;
   padding: 0;
   background: transparent;
@@ -1617,7 +1627,10 @@ button.hero-stat:hover {
 }
 .model-action {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
   min-width: 112px;
 }
 
@@ -1650,6 +1663,9 @@ button.hero-stat:hover {
 }
 .section-note {
   color: var(--muted);
+}
+.section-note .dot {
+  margin-right: 2px;
 }
 
 .lang-table {
@@ -2005,7 +2021,7 @@ button.hero-stat:hover {
   border: 1px solid var(--rule);
   border-radius: 999px;
   background: var(--canvas);
-  font-family: var(--font-sans);
+  font-family: var(--font);
   font-size: 11.5px;
   font-weight: 500;
   color: var(--ink);
@@ -2260,6 +2276,21 @@ button.hero-stat:hover {
 .modal-lead strong {
   color: var(--ink);
   font-weight: 600;
+}
+.form-error:empty {
+  display: none;
+}
+.form-error {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: var(--crimson);
+}
+.field input[aria-invalid="true"] {
+  border-color: var(--crimson);
+}
+.pill:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 .pr-form {
   display: grid;
@@ -2638,6 +2669,9 @@ button.hero-stat:hover {
 .sources-grid p {
   margin-top: 12px;
 }
+.sources-more {
+  margin-top: 16px;
+}
 .muted {
   color: var(--muted);
 }
@@ -2694,10 +2728,18 @@ button.hero-stat:hover {
     grid-template-columns: minmax(0, 1fr);
   }
   .hero-stat {
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 72px 150px;
     align-items: baseline;
-    justify-content: space-between;
+    gap: 10px;
     padding: 9px 0;
+  }
+  .hero-stat-row {
+    display: contents;
+  }
+  .hero-stat-val,
+  .hero-stat-meta {
+    text-align: right;
   }
   .hero-stat + .hero-stat {
     padding-left: 0;
@@ -2798,14 +2840,9 @@ button.hero-stat:hover {
     font-size: 13px;
   }
   .hero-stat {
-    display: grid;
     grid-template-columns: minmax(0, 1fr) 54px 118px;
-    align-items: baseline;
     gap: 6px;
     padding: 7px 0;
-  }
-  .hero-stat-row {
-    display: contents;
   }
   .hero-stat-label {
     font-size: 10.5px;
@@ -2964,6 +3001,12 @@ button.hero-stat:hover {
     gap: 8px;
     margin-bottom: 6px;
   }
+  .voices-pager {
+    display: grid;
+    grid-template-columns: 36px 1fr 36px;
+    width: 100%;
+    min-height: 36px;
+  }
   .voice-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2975,11 +3018,15 @@ button.hero-stat:hover {
   .voice-native {
     font-size: 20px;
   }
+  .voice-top {
+    min-height: 0;
+  }
   .voice-name {
     font-size: 18px;
     margin-top: 2px;
   }
   .voice-meta {
+    min-height: 0;
     margin-top: 6px;
     font-size: 13px;
   }
@@ -3047,7 +3094,30 @@ button.hero-stat:hover {
     font-size: 11.5px;
   }
   .hero-stat {
-    grid-template-columns: minmax(0, 1fr) 50px 104px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 6px;
+  }
+  .hero-stat-meta {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+  .lang-status {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+  .card-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .model-row,
+  .row-detail .model-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .model-tags,
+  .row-detail .model-tags {
+    grid-row: auto;
+  }
+  .model-action {
+    justify-content: flex-start;
   }
 }
 

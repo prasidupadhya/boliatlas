@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { after, test } from "node:test";
 import { compileAtlasData, VoiceModelSchema } from "../scripts/compile-data.js";
+import { compileCredits } from "../scripts/compile-credits.js";
 import { compileMapBundle } from "../scripts/compile-map.js";
 import { scanForSecrets, validateAll, validateAudioSample } from "../scripts/validate.js";
 import type { AudioSample } from "../src/types.js";
@@ -97,4 +98,9 @@ test("nested build assets cannot contain tokens or private keys", () => {
     writeFileSync(resolve(dist, "assets/app.js"), secret);
     assert.throws(() => scanForSecrets(dist), /Possible secret/);
   }
+});
+
+test("credits must point at labs and models that exist", () => {
+  assert.throws(() => compileCredits(atlas.models.filter(model => model.lab !== "Naamche Labs")), /unknown lab: Naamche Labs/);
+  assert.throws(() => compileCredits(atlas.models.filter(model => model.id !== "ampixa-sanoasr")), /unknown model: ampixa-sanoasr/);
 });

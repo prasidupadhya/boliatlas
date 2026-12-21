@@ -1,4 +1,9 @@
 import { expect, test as base, type Page } from "@playwright/test";
+import credits from "../data/credits.json" with { type: "json" };
+import models from "../data/models.json" with { type: "json" };
+import { formatDay, latestCheck } from "../src/site.js";
+
+const updated = latestCheck(models as unknown as Parameters<typeof latestCheck>[0]);
 
 const audioPath = /\/audio\/[^?]+\.mp3(?:\?|$)/;
 const test = base.extend<{ monitor: { allowAudio: boolean } }>({
@@ -43,8 +48,8 @@ test("national map loads without overflow or unsolicited audio", async ({ page }
   await expect(page.locator(".hero-stat-silent .hero-stat-val")).toHaveText("21.8%");
   await expect(page.locator(".hero-stat-tts")).toContainText("35 of 124 languages");
   await expect(page.locator(".hero-stat-stt")).toContainText("34 of 124 languages");
-  await expect(page.locator(".colophon time")).toHaveText("20 December 2026");
-  await expect(page.locator(".colophon time")).toHaveAttribute("datetime", "2026-12-20");
+  await expect(page.locator(".colophon time")).toHaveText(formatDay(updated));
+  await expect(page.locator(".colophon time")).toHaveAttribute("datetime", updated);
   await expect(page.locator("svg path[data-district-slug]")).toHaveCount(77);
   await checkWidth(page);
   const village = page.locator('canvas[data-village-backdrop="true"]');
@@ -462,4 +467,100 @@ test("district spotlight national benchmark label never overlaps 0% or 100%", as
     expect(right.x + right.width).toBeLessThanOrEqual(container.x + container.width + 1);
   }
   await checkWidth(page);
+});
+
+test("dialogs take focus, keep Tab inside, date the entry today, and give focus back", async ({ page }) => {
+  await page.goto("/");
+  for (const [opener, name] of [
+    [page.getByRole("button", { name: /Add TTS for Bhojpuri/ }), /Bhojpuri/],
+    [page.locator(".shelf-tts .voice-all").first(), /Nepali/],
+  ] as const) {
+    await opener.click();
+    const dialog = page.getByRole("dialog", { name });
+    await expect(dialog).toBeFocused();
+    const inside = () => dialog.evaluate(el => el.contains(document.activeElement));
+    await page.keyboard.press("Shift+Tab");
+    expect(await inside()).toBe(true);
+    await page.keyboard.press("Tab");
+    await expect(dialog.getByRole("button", { name: /^Close/ })).toBeFocused();
+    if (String(name) === "/Bhojpuri/") {
+      const today = await page.evaluate(() => new Date().toLocaleDateString("sv-SE"));
+      expect(JSON.parse(await dialog.locator("pre").innerText()).verifiedAt).toBe(today);
+    }
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+  }
+});
+
+test("the map is one Tab stop and arrow keys walk between districts", async ({ page }) => {
+  await page.goto("/kathmandu");
+  await expect(page.locator('path[role="button"][tabindex="0"]')).toHaveCount(1);
+  await page.locator('path[data-district-slug="kathmandu"]').focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator('path[data-district-slug="bhaktapur"]')).toBeFocused();
+  await expect(page.locator(".tooltip")).toContainText("Bhaktapur");
+  await expect(page.locator('path[role="button"][tabindex="0"]')).toHaveCount(1);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/bhaktapur");
+});
+
+test("off-screen voice pages cannot be focused", async ({ page }) => {
+  await page.goto("/");
+  const pages = page.locator(".shelf-tts .voice-grid");
+  await expect(pages.nth(0)).not.toHaveAttribute("inert");
+  await expect(pages.nth(1)).toHaveAttribute("inert");
+  await page.locator(".shelf-tts .pager-next").click();
+  await expect(pages.nth(0)).toHaveAttribute("inert");
+  await expect(pages.nth(1)).not.toHaveAttribute("inert");
+  await expect(pages.nth(1).locator("a").first()).toBeVisible();
+});
+
+test("the credits page names and links every model, lab, dataset and tool", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "All sources & credits" }).click();
+  await expect(page).toHaveURL(/\/credits$/);
+  await expect(page).toHaveTitle("Sources & credits · BoliAtlas");
+  await expect(page.locator("script")).toHaveCount(0);
+  const hrefs = new Set(await page.locator("main a").evaluateAll(links => links.map(a => a.getAttribute("href"))));
+  for (const m of models) {
+    expect(hrefs).toContain(m.modelUrl);
+    if ("demoUrl" in m) expect(hrefs).toContain(m.demoUrl);
+    await expect(page.locator(".lab h3", { hasText: m.lab }).first()).toBeVisible();
+  }
+  for (const w of [...credits.data, ...credits.models, ...credits.datasets, ...credits.tools]) expect(hrefs).toContain(w.url);
+  await checkWidth(page);
+  await page.getByRole("link", { name: "Atlas", exact: true }).click();
+  await expect(page.locator(".headline-pct")).toHaveText("78.2%");
+});
+
+test("missing pages, sitemap and robots are built", async ({ page, request }) => {
+  await page.goto("/404.html");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page is silent");
+  await checkWidth(page);
+  expect((await (await request.get("/sitemap.xml")).text()).match(/<loc>/g)).toHaveLength(79);
+  expect(await (await request.get("/robots.txt")).text()).toContain("/sitemap.xml");
+});
+
+test("the PR builder refuses incomplete links", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Add TTS for Bhojpuri/ }).click();
+  const dialog = page.getByRole("dialog", { name: /Bhojpuri/ });
+  const copy = dialog.getByRole("button", { name: "Copy JSON" });
+  await expect(copy).toBeEnabled();
+  await dialog.locator('input[name="modelUrl"]').fill("huggingface.co/lab/model");
+  await expect(copy).toBeDisabled();
+  await expect(dialog.getByRole("status")).toContainText("https://");
+  await dialog.locator('input[name="modelUrl"]').fill("https://huggingface.co/lab/model");
+  await expect(copy).toBeEnabled();
+});
+
+test("models with a clip still link to their own page, and unstated census answers are disclosed", async ({ page }) => {
+  await page.goto("/darchula");
+  await expect(page.locator(".hero-stat-silent")).toContainText("incl. 27.2% not stated");
+  await expect(page.locator(".ledger-block")).toContainText("no mother tongue for 27.2% of Darchula");
+  await page.locator(".shelf-tts .voice-all").first().click();
+  const first = page.getByRole("dialog").locator(".model-row").first();
+  await expect(first.locator('a[href="https://huggingface.co/NikitHamal/sakhiya-gguf-v1"]')).toBeVisible();
+  await expect(first.locator("button.row-play")).toBeVisible();
 });

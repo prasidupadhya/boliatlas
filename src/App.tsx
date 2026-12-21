@@ -13,6 +13,7 @@ import {
 import type {
   AtlasBundle,
   CoverageFilter,
+  DistrictGeometry,
   DistrictRecord,
   LanguageCoverageStatus,
   LanguageMeta,
@@ -24,6 +25,7 @@ import type {
 } from "./types.js";
 import { CountUp } from "./CountUp.js";
 import { GlidePillTabs, type GlidePillOption } from "./GlidePillTabs.js";
+import { formatDay, latestCheck, REPO_URL } from "./site.js";
 import { VillageLandscape } from "./VillageLandscape.js";
 
 export interface AppProps {
@@ -33,15 +35,14 @@ export interface AppProps {
   siteUrl: string;
 }
 
-const REPO_URL = "https://github.com/prasidupadhya/boliatlas";
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-// "2026-12-20" -> "20 December 2026", without Date parsing so no time zone can shift the day.
-const formatDay = (iso: string): string => {
-  const [y, m, d] = iso.split("-");
-  return `${Number(d)} ${MONTHS[Number(m) - 1]} ${y}`;
-};
 const MODELS_FILE_URL = `${REPO_URL}/blob/main/data/models.json`;
 const COLLAPSED_ROWS = 12;
+const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+};
 const LEGEND_TICKS = [0, 25, 50, 75, 100] as const;
 
 const PROVINCES: Record<DistrictRecord["province"], string> = {
@@ -139,6 +140,15 @@ function useDrawerState(isOpen: boolean, durationMs = 260): Readonly<{ mounted: 
   return { mounted, expanded };
 }
 
+/** Same rule as the registry check: a complete web address. */
+function isWebUrl(value: string): boolean {
+  try {
+    return /^https?:$/.test(new URL(value.trim()).protocol);
+  } catch {
+    return false;
+  }
+}
+
 /** Canonical models.json entry builder shared by the rail preview and the interactive PR modal. */
 function buildModelEntry(input: {
   name: string;
@@ -176,16 +186,61 @@ function buildModelEntry(input: {
   };
 }
 
-/** Prevents the page underneath from scrolling while a dialog or mobile bottom sheet is open. */
-function useBodyScrollLock(locked: boolean): void {
-  useEffect(() => {
-    if (!locked || typeof document === "undefined") return;
-    const prev = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = "hidden";
+const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select, [tabindex="0"]';
+
+/** Modal behaviour: locks page scroll, keeps Tab inside, closes on Escape, and gives focus back to the opener. */
+function useDialog(state: "open" | "closing", onClose: () => void) {
+  const ref = useRef<HTMLDivElement>(null);
+  const open = state === "open";
+
+  useIsomorphicLayoutEffect(() => {
+    if (!open) return;
+    const root = document.documentElement;
+    const overflow = root.style.overflow;
+    const opener = document.activeElement;
+    root.style.overflow = "hidden";
+    ref.current?.focus({ preventScroll: true });
     return () => {
-      document.documentElement.style.overflow = prev;
+      root.style.overflow = overflow;
+      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
     };
-  }, [locked]);
+  }, [open]);
+
+  useIsomorphicLayoutEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === "Escape") onClose();
+      const dialog = ref.current;
+      if (e.key !== "Tab" || dialog === null) return;
+      // Focus is stepped by hand because Safari skips links on Tab, which would let it leave the dialog.
+      e.preventDefault();
+      const items = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)];
+      const at = items.indexOf(document.activeElement as HTMLElement);
+      items.at(e.shiftKey ? Math.max(at, 0) - 1 : (at + 1) % items.length)?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  return ref;
+}
+
+/** Copies text and reports the outcome for a moment, including a refused clipboard. */
+function useCopy(): Readonly<{ result: "idle" | "copied" | "failed"; copy: (text: string) => Promise<void> }> {
+  const [result, setResult] = useState<"idle" | "copied" | "failed">("idle");
+  useEffect(() => {
+    if (result === "idle") return;
+    const timer = window.setTimeout(() => setResult("idle"), 2200);
+    return () => window.clearTimeout(timer);
+  }, [result]);
+  return {
+    result,
+    copy: (text) =>
+      navigator.clipboard.writeText(text).then(
+        () => setResult("copied"),
+        () => setResult("failed"),
+      ),
+  };
 }
 
 function Equalizer(props: { active: boolean }): JSX.Element {
@@ -420,6 +475,7 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
   const [mapMode, setMapMode] = useState<MapModalityMode>("both");
   const [slug, setSlug] = useState<string | null>(initialDistrictSlug);
   const [hoverSlug, setHoverSlug] = useState<string | null>(null);
+  const [focusSlug, setFocusSlug] = useState<string | null>(null);
   const [audio, setAudio] = useState<AudioSnapshot>(IDLE_AUDIO);
   const [filterInfoOpen, setFilterInfoOpen] = useState(false);
   const [contribute, setContribute] = useState<Contribute | null>(null);
@@ -517,7 +573,10 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
   useIsomorphicLayoutEffect(() => {
     if (!filterInfoOpen) return;
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === "Escape") setFilterInfoOpen(false);
+      if (e.key !== "Escape") return;
+      const wrap = filterWrapRef.current;
+      if (wrap?.contains(document.activeElement)) wrap.querySelector<HTMLElement>(".filter-help")?.focus();
+      setFilterInfoOpen(false);
     };
     const onPointer = (e: MouseEvent): void => {
       if (filterWrapRef.current !== null && !filterWrapRef.current.contains(e.target as Node)) {
@@ -559,7 +618,7 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
     },
   };
 
-  function moveTooltip(e: MouseEvent): void {
+  function moveTooltip(e: Readonly<{ clientX: number; clientY: number }>): void {
     const tip = tooltipRef.current;
     const wrap = mapWrapRef.current;
     if (tip === null || wrap === null) return;
@@ -571,6 +630,40 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
     tip.style.transform = `translate(${flipX ? x - tip.offsetWidth - 14 : x + 16}px, ${
       flipY ? y - tip.offsetHeight - 14 : y + 16
     }px)`;
+  }
+
+  // Keyboard focus shows the same tooltip as hover, anchored to the middle of the district.
+  function focusDistrict(target: string, path: SVGPathElement): void {
+    setFocusSlug(target);
+    if (!path.matches(":focus-visible")) return;
+    setHoverSlug(target);
+    const box = path.getBoundingClientRect();
+    window.requestAnimationFrame(() =>
+      moveTooltip({ clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 }),
+    );
+  }
+
+  // The map is one Tab stop; arrow keys step to the closest district in that direction.
+  function onDistrictKey(e: KeyboardEvent, from: DistrictGeometry): void {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      select(from.slug);
+      return;
+    }
+    const step = ARROWS[e.key];
+    if (step === undefined) return;
+    e.preventDefault();
+    let best = Infinity;
+    let next: string | null = null;
+    for (const g of map.districts) {
+      const along = (g.cx - from.cx) * step[0] + (g.cy - from.cy) * step[1];
+      const across = Math.abs((g.cx - from.cx) * step[1]) + Math.abs((g.cy - from.cy) * step[0]);
+      if (along > across && along + 2 * across < best) {
+        best = along + 2 * across;
+        next = g.slug;
+      }
+    }
+    if (next !== null) document.getElementById(`d-${next}`)?.focus();
   }
 
   const scopedRows: readonly ScopedRow[] = useMemo(() => {
@@ -590,6 +683,7 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
   const selectedGeo = slug === null ? null : geoBySlug.get(slug) ?? null;
   const scopeName = district === null ? "Nepal" : district.name;
   const districtLangs = scopedRows.filter((r) => r.lang.id !== "Unknown");
+  const unstated = scopedRows.find((r) => r.lang.id === "Unknown")?.proportion ?? 0;
   const ttsCount = districtLangs.filter((r) => ttsCovered.has(r.lang.id)).length;
   const sttCount = districtLangs.filter((r) => sttCovered.has(r.lang.id)).length;
   const langTotal = district === null ? atlas.officialCensusMotherTonguesCount : districtLangs.length;
@@ -613,11 +707,7 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
     () => atlas.languages.filter((l) => l.id !== "Unknown").length,
     [atlas],
   );
-  const lastUpdated = useMemo(
-    () => atlas.models.reduce((latest, m) => (m.verifiedAt > latest ? m.verifiedAt : latest), ""),
-    [atlas],
-  );
-  const verifiedDate = atlas.generatedAt.slice(0, 10);
+  const lastUpdated = useMemo(() => latestCheck(atlas.models), [atlas]);
   const pctLabel = (c: DualCov): string =>
     mapMode === "both" ? `TTS ${formatPct(c.ttsProportion)} · STT ${formatPct(c.sttProportion)}` : formatPct(modeShare(c, mapMode));
 
@@ -704,7 +794,7 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
               )}
             </div>
             <nav class="toplinks" aria-label="Site">
-              <a href="#sources">Sources</a>
+              <a href="/credits">Sources</a>
               <a href={REPO_URL} rel="noopener" target="_blank">
                 GitHub
               </a>
@@ -779,7 +869,13 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
                   <CountUp to={(1 - headlineShare) * 100} decimals={1} suffix="%" />
                 </strong>
                 <span class="hero-stat-meta">
-                  {mapMode === "both" ? "no speech model" : mapMode === "tts" ? "no TTS voice" : "no STT model"}
+                  {unstated >= 0.01
+                    ? `incl. ${formatPct(unstated)} not stated`
+                    : mapMode === "both"
+                      ? "no speech model"
+                      : mapMode === "tts"
+                        ? "no TTS voice"
+                        : "no STT model"}
                 </span>
               </span>
             </div>
@@ -846,7 +942,7 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
               width={map.width}
               height={map.height}
               role="group"
-              aria-label="Map of Nepal's 77 districts, shaded by speech model coverage"
+              aria-label="Map of Nepal's 77 districts, shaded by speech model coverage. Arrow keys move between districts."
             >
               <defs>
                 <pattern id="hatch-ink" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -868,16 +964,13 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
                       data-district-slug={g.slug}
                       data-district-id={g.id}
                       role="button"
-                      tabIndex={0}
+                      tabIndex={g.slug === (focusSlug ?? slug ?? map.districts[0]?.slug) ? 0 : -1}
                       aria-label={`${name}: ${c === undefined ? "" : pctLabel(c)} covered`}
                       aria-pressed={g.slug === slug}
                       onClick={() => select(g.slug)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          select(g.slug);
-                        }
-                      }}
+                      onKeyDown={(e) => onDistrictKey(e, g)}
+                      onFocus={(e) => focusDistrict(g.slug, e.currentTarget)}
+                      onBlur={() => setHoverSlug(null)}
                       onMouseEnter={() => setHoverSlug(g.slug)}
                     />
                     <path class="district-hatch" d={g.d} style={{ opacity: paint.hatch }} aria-hidden="true" />
@@ -981,6 +1074,12 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
                   player={player}
                   onContribute={onContribute}
                 />
+                {unstated >= 0.01 && (
+                  <p class="lang-scroll-hint num">
+                    The census data gives no mother tongue for {formatPct(unstated)} of {scopeName}. They count as
+                    silent here because no language is known.
+                  </p>
+                )}
               </div>
             </div>
             <aside class="rail">
@@ -991,7 +1090,7 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
                   mode={mapMode}
                   languages={languages}
                   topSilent={topSilentNational}
-                  verifiedDate={verifiedDate}
+                  exampleDate={lastUpdated}
                   onSelect={select}
                   onContribute={onContribute}
                 />
@@ -1042,27 +1141,32 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
               <h3>Data</h3>
               <ul>
                 <li>
-                  National Statistics Office, National Population and Housing Census 2021 — mother tongue (
+                  <a href="https://nsonepal.gov.np/">National Statistics Office</a>, Census 2021 mother tongues:{" "}
                   {atlas.officialCensusMotherTonguesCount} languages,{" "}
-                  <span class="num">{atlas.nationalCensusPopulation2021.toLocaleString("en-US")}</span> people).
+                  <span class="num">{atlas.nationalCensusPopulation2021.toLocaleString("en-US")}</span> people.
                 </li>
-                <li>District language shares: CLEAR Global / HDX, Nepal language use by district (CC BY-SA).</li>
                 <li>
-                  Boundaries: Nepal 2020 official 77-district map (Chuche), via l3lackcurtains/nepali-geo-pro-max.
+                  <a href="https://data.humdata.org/dataset/nepal-languages">CLEAR Global / HDX</a>, language shares by
+                  district (CC BY-SA).
+                </li>
+                <li>
+                  <a href="https://github.com/l3lackcurtains/nepali-geo-pro-max">nepali-geo-pro-max</a>, Nepal 2020
+                  official 77-district boundary (Chuche).
                 </li>
               </ul>
             </div>
             <div>
-              <h3>Voices &amp; recognizers</h3>
-              <ul>
-                <li>Nikit Hamal — Sakhiya (TTS, “Voice by Sakhiya”) &amp; Shrota (STT)</li>
-                <li>Ampixa Labs — Ampixa 37 (37 languages of Nepal, TTS &amp; STT), sanoTTS, Eka, Kala, Dua, Ratna, Rani</li>
-                <li>Naamche Labs — Swar (TTS) &amp; Kriti Telephony (STT)</li>
-                <li>HimalayaAI — Himalaya TTS &amp; Whisper Turbo (STT)</li>
-                <li>Kathmandu University ILPRL — Nwāchā Munā (STT)</li>
-                <li>AI Lab Pvt. Ltd., Nepal Get Online, Siddhartha Karki</li>
-                <li>Global Open — AI4Bharat, Meta MMS, Bodhan AI, OpenAI Whisper, ARTPARK-IISc</li>
-              </ul>
+              <h3>Credits</h3>
+              <p>
+                <span class="num">{atlas.models.length}</span> models from{" "}
+                <span class="num">{new Set(atlas.models.map((m) => m.lab)).size}</span> labs and independent authors.
+                Each one is credited by name, along with the datasets, base models, typefaces and tools behind this
+                site.
+              </p>
+              <a class="pill pill-ghost pill-sm sources-more" href="/credits">
+                All sources &amp; credits
+                <ArrowRightIcon />
+              </a>
             </div>
             <div>
               <h3>Method</h3>
@@ -1108,7 +1212,6 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
           key={lastContributeRef.current.lang.id + lastContributeRef.current.modality}
           lang={lastContributeRef.current.lang}
           initialModality={lastContributeRef.current.modality}
-          verifiedDate={verifiedDate}
           state={contributeAnim.state}
           onClose={() => setContribute(null)}
         />
@@ -1173,13 +1276,13 @@ function RowPlay(props: { model: VoiceModelEntry; player: Player }): JSX.Element
       type="button"
       class="row-play"
       data-state={v.state}
-      aria-label={v.running ? `Pause ${model.name} sample` : `Play ${model.name} sample`}
+      aria-label={v.running ? `Pause ${model.name} sample` : `Play ${model.name} sample, ${clock(Math.round(v.duration))}`}
       aria-pressed={v.running}
       onClick={() => player.onToggle(model)}
       style={{ "--p": `${(v.progress * 100).toFixed(2)}%` }}
     >
       {v.running ? <PauseIcon /> : <PlayIcon />}
-      <span class="num">{v.active && v.state !== "error" ? clock(v.current) : clock(Math.round(v.duration))}</span>
+      <span class="num" aria-hidden="true">{v.active && v.state !== "error" ? clock(v.current) : clock(Math.round(v.duration))}</span>
     </button>
   );
 }
@@ -1198,8 +1301,17 @@ function HeroListen(props: { model: VoiceModelEntry; label: string; player: Play
       onClick={() => player.onToggle(model)}
     >
       {v.running ? <PauseIcon /> : <PlayIcon />}
-      <span>
-        {v.running ? "Pause" : "Listen to"} {label} <span class="num">· {time}</span>
+      <span role="status">
+        {v.state === "error" ? (
+          "Clip did not load, try again"
+        ) : (
+          <>
+            {v.running ? "Pause" : "Listen to"} {label}{" "}
+            <span class="num" aria-hidden="true">
+              · {time}
+            </span>
+          </>
+        )}
       </span>
     </button>
   );
@@ -1301,7 +1413,8 @@ function ModelList(props: { models: readonly VoiceModelEntry[]; player: Player }
             <span class="tag">{m.modelLicense}</span>
           </span>
           <span class="model-action">
-            <ModelAction model={m} player={props.player} showPage />
+            {m.sample !== null && <RowPlay model={m} player={props.player} />}
+            <ModelLink model={m} showPage />
           </span>
         </li>
       ))}
@@ -1399,12 +1512,21 @@ function VoiceShelf(props: {
 }): JSX.Element {
   const { modality, entries, player } = props;
   const [page, setPage] = useState(0);
+  const pagerRef = useRef<HTMLDivElement>(null);
   const pages: (readonly ShelfEntry[])[] = [];
   for (let i = 0; i < entries.length; i += VOICES_PER_PAGE) pages.push(entries.slice(i, i + VOICES_PER_PAGE));
   const totalPages = Math.max(1, pages.length);
   const safePage = Math.min(page, totalPages - 1);
   const rangeStart = entries.length === 0 ? 0 : safePage * VOICES_PER_PAGE + 1;
   const rangeEnd = Math.min(entries.length, (safePage + 1) * VOICES_PER_PAGE);
+  // The arrow that was pressed disappears on the first and last page, so focus moves to the one that is left.
+  const turnTo = (next: number): void => {
+    setPage(next);
+    window.requestAnimationFrame(() => {
+      const pager = pagerRef.current;
+      if (pager !== null && !pager.contains(document.activeElement)) pager.querySelector("button")?.focus();
+    });
+  };
   const share = entries.reduce((sum, e) => sum + e.lang.nationalProportion, 0);
   const modelCount = new Set(entries.flatMap((e) => e.status.models.map((m) => m.id))).size;
   const titleId = `shelf-${modality}-title`;
@@ -1436,18 +1558,18 @@ function VoiceShelf(props: {
           </p>
         </div>
         {totalPages > 1 && (
-          <div class="voices-pager" role="group" aria-label={`Browse ${MODALITY_NAME[modality]} languages`}>
+          <div class="voices-pager" ref={pagerRef} role="group" aria-label={`Browse ${MODALITY_NAME[modality]} languages`}>
             {safePage > 0 && (
               <button
                 type="button"
                 class="pager-btn pager-prev"
                 aria-label={`Previous 6 ${word}`}
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                onClick={() => turnTo(safePage - 1)}
               >
                 <ArrowLeftIcon />
               </button>
             )}
-            <span class="voices-range num">
+            <span class="voices-range num" aria-live="polite">
               {rangeStart}–{rangeEnd} of {entries.length}
             </span>
             {safePage < totalPages - 1 && (
@@ -1455,7 +1577,7 @@ function VoiceShelf(props: {
                 type="button"
                 class="pager-btn pager-next"
                 aria-label={`Next 6 ${word}`}
-                onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                onClick={() => turnTo(safePage + 1)}
               >
                 <ArrowRightIcon />
               </button>
@@ -1533,14 +1655,11 @@ function VoiceShelf(props: {
       <div class="voice-viewport">
         <div class="voice-track" style={{ "--page": safePage }}>
           {pages.map((group, pageIdx) => (
-            <ul key={pageIdx} class="voice-grid" aria-hidden={pageIdx !== safePage}>
+            <ul key={pageIdx} class="voice-grid" inert={pageIdx !== safePage}>
               {group.map(({ lang, status }) => {
                 const lead = status.kind === "playable" ? status.playableModels[0] : status.models[0];
                 if (lead === undefined) return null;
                 const isOpen = props.openId === lang.id;
-                const open = status.models.some(
-                  (m) => m.availability === "open_source" || m.availability === "open_weight",
-                );
                 const cleared = status.kind === "playable";
                 const isCardActive = live(lang.id);
                 const isCardRunning =
@@ -1566,7 +1685,7 @@ function VoiceShelf(props: {
                       {cleared || modality === "stt" ? creditLine(lead) : labs.join(", ")}
                     </p>
                     <p class="voice-tags">
-                      Verified{open ? " · Open weights" : ""}
+                      Verified · {AVAILABILITY_LABEL[lead.availability]}
                       {modality === "stt" ? " · Speech recognition" : cleared ? "" : " · Audio pending"}
                     </p>
                     <div class="voice-action">
@@ -1620,15 +1739,7 @@ function ModelsModal(props: {
     player.audio.state !== "idle" &&
     playingModel.censusLanguageIds.includes(lang.id);
 
-  useBodyScrollLock(props.state === "open");
-
-  useIsomorphicLayoutEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const dialogRef = useDialog(props.state, onClose);
 
   return (
     <div
@@ -1640,6 +1751,8 @@ function ModelsModal(props: {
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         class="modal modal-dark"
         data-state={props.state}
         role="dialog"
@@ -1756,7 +1869,7 @@ function LanguageTable(props: {
       </div>
       {scrollable && (
         <p class="lang-scroll-hint num">
-          Showing {COLLAPSED_ROWS} at a time · Scroll inside list for all {props.rows.length} languages
+          Scroll inside the list for all {props.rows.length} languages
         </p>
       )}
     </div>
@@ -1813,8 +1926,9 @@ function LanguageRow(props: {
                 type="button"
                 class="row-tab"
                 aria-pressed={tab === m}
-                aria-label={`${name.main} ${MODALITY_NAME[m]}${dual[m].kind === "silent" ? " (missing)" : " (verified)"}`}
+                aria-label={`${m.toUpperCase()}: ${name.main} ${MODALITY_NAME[m]}${dual[m].kind === "silent" ? " (missing)" : " (verified)"}`}
                 onClick={() => {
+                  if (m !== tab && isPlayingHere) player.onStop();
                   setPick({ base: props.defaultTab, tab: m });
                   setOpen(false);
                 }}
@@ -1887,19 +2001,12 @@ function NationalRail(props: {
   mode: MapModalityMode;
   languages: ReadonlyMap<string, LanguageMeta>;
   topSilent: LanguageMeta | null;
-  verifiedDate: string;
+  exampleDate: string;
   onSelect: (slug: string) => void;
   onContribute: OnContribute;
 }): JSX.Element {
   const { mode } = props;
-  const [copied, setCopied] = useState(false);
-  const copyTimerRef = useRef<number | null>(null);
-  useEffect(
-    () => () => {
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    },
-    [],
-  );
+  const { result, copy } = useCopy();
   const pct = (d: DistrictRecord): number => {
     const c = props.coverage.get(d.slug);
     return c === undefined ? 0 : modeShare(c, mode);
@@ -1923,25 +2030,11 @@ function NationalRail(props: {
       status: "verified",
       censusLanguageId: sampleId,
       modelLicense: "CC BY-SA 4.0",
-      verifiedAt: props.verifiedDate,
+      verifiedAt: props.exampleDate,
     }),
     null,
     2,
   );
-
-  async function copySample(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(sampleJson);
-      setCopied(true);
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = window.setTimeout(() => {
-        setCopied(false);
-        copyTimerRef.current = null;
-      }, 2200);
-    } catch {
-      setCopied(false);
-    }
-  }
 
   return (
     <>
@@ -1982,12 +2075,14 @@ function NationalRail(props: {
         <div class="snippet-shell">
           <div class="snippet-bar">
             <span>data/models.json</span>
-            <button type="button" class="snippet-copy" onClick={() => void copySample()}>
-              {copied ? <CheckIcon /> : <CopyIcon />}
-              {copied ? "Copied" : "Copy"}
+            <button type="button" class="snippet-copy" onClick={() => void copy(sampleJson)}>
+              {result === "copied" ? <CheckIcon /> : <CopyIcon />}
+              <span aria-live="polite">
+                {result === "idle" ? "Copy" : result === "copied" ? "Copied" : "Copy failed"}
+              </span>
             </button>
           </div>
-          <pre class="snippet" aria-label="Example entry">
+          <pre class="snippet" role="region" tabIndex={0} aria-label="Example entry">
             <code>{sampleJson}</code>
           </pre>
         </div>
@@ -2150,13 +2245,14 @@ function DistrictRail(props: {
 function ContributeModal(props: {
   lang: LanguageMeta;
   initialModality?: ModelModality;
-  verifiedDate: string;
   state: "open" | "closing";
   onClose: () => void;
 }): JSX.Element {
-  const { lang, verifiedDate, state, onClose } = props;
+  const { lang, state, onClose } = props;
   const langName = splitName(lang).main;
   const langSlug = slugifyId(langName);
+  // The dialog only ever renders in the browser; sv-SE formats the local day as YYYY-MM-DD.
+  const today = new Date().toLocaleDateString("sv-SE");
   const defaultName = (m: ModelModality): string => `${langName} ${m === "tts" ? "TTS" : "ASR"}`;
   const defaultUrl = (m: ModelModality): string => `https://huggingface.co/your-lab/${langSlug}-${m === "tts" ? "tts" : "asr"}`;
   const [modality, setModality] = useState<ModelModality>(props.initialModality ?? "tts");
@@ -2170,25 +2266,8 @@ function ContributeModal(props: {
   const [status, setStatus] = useState<VoiceModelEntry["status"]>("verified");
   const [license, setLicense] = useState("CC BY-SA 4.0");
   const [notes, setNotes] = useState("");
-  const [copied, setCopied] = useState(false);
-  const copyTimerRef = useRef<number | null>(null);
-
-  useBodyScrollLock(state === "open");
-
-  useEffect(
-    () => () => {
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    },
-    [],
-  );
-
-  useIsomorphicLayoutEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const { result, copy } = useCopy();
+  const dialogRef = useDialog(state, onClose);
 
   function switchModality(next: ModelModality): void {
     // Only untouched defaults follow the modality; anything typed by hand stays.
@@ -2197,6 +2276,7 @@ function ContributeModal(props: {
     setModality(next);
   }
 
+  const badUrls = [modelUrl, demoUrl, labUrl].filter((u) => u.trim() !== "" && !isWebUrl(u));
   const entry = buildModelEntry({
     name: name.trim() || defaultName(modality),
     lab: lab.trim() || "Your lab",
@@ -2209,24 +2289,10 @@ function ContributeModal(props: {
     status,
     censusLanguageId: lang.id,
     modelLicense: license.trim() || "CC BY-SA 4.0",
-    verifiedAt: verifiedDate,
+    verifiedAt: today,
     notes,
   });
   const json = JSON.stringify(entry, null, 2);
-
-  async function copyJson(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(json);
-      setCopied(true);
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = window.setTimeout(() => {
-        setCopied(false);
-        copyTimerRef.current = null;
-      }, 2200);
-    } catch {
-      setCopied(false);
-    }
-  }
 
   return (
     <div
@@ -2238,6 +2304,8 @@ function ContributeModal(props: {
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         class="modal modal-light"
         data-state={state}
         role="dialog"
@@ -2293,7 +2361,13 @@ function ContributeModal(props: {
             </label>
             <label class="field">
               <span>Model page URL</span>
-              <input type="url" name="modelUrl" value={modelUrl} onInput={(e) => setModelUrl(e.currentTarget.value)} />
+              <input
+                type="url"
+                name="modelUrl"
+                value={modelUrl}
+                aria-invalid={badUrls.includes(modelUrl)}
+                onInput={(e) => setModelUrl(e.currentTarget.value)}
+              />
             </label>
             <label class="field">
               <span>Live demo URL (optional)</span>
@@ -2302,12 +2376,19 @@ function ContributeModal(props: {
                 name="demoUrl"
                 placeholder="https://example.org/demo"
                 value={demoUrl}
+                aria-invalid={badUrls.includes(demoUrl)}
                 onInput={(e) => setDemoUrl(e.currentTarget.value)}
               />
             </label>
             <label class="field">
               <span>Lab URL</span>
-              <input type="url" name="labUrl" value={labUrl} onInput={(e) => setLabUrl(e.currentTarget.value)} />
+              <input
+                type="url"
+                name="labUrl"
+                value={labUrl}
+                aria-invalid={badUrls.includes(labUrl)}
+                onInput={(e) => setLabUrl(e.currentTarget.value)}
+              />
             </label>
             <label class="field">
               <span>Notes (optional)</span>
@@ -2357,15 +2438,25 @@ function ContributeModal(props: {
             </label>
           </div>
 
-          <pre class="snippet modal-snippet" aria-label="Generated models.json entry">
+          <pre class="snippet modal-snippet" role="region" tabIndex={0} aria-label="Generated models.json entry">
             <code>{json}</code>
           </pre>
         </div>
 
         <div class="modal-foot">
-          <button type="button" class="pill pill-ink pill-sm" onClick={() => void copyJson()}>
-            {copied ? <CheckIcon /> : <CopyIcon />}
-            {copied ? "Copied JSON" : "Copy JSON"}
+          <p class="form-error" role="status">
+            {badUrls.length > 0 && "Links must start with https:// and be complete."}
+          </p>
+          <button
+            type="button"
+            class="pill pill-ink pill-sm"
+            disabled={badUrls.length > 0}
+            onClick={() => void copy(json)}
+          >
+            {result === "copied" ? <CheckIcon /> : <CopyIcon />}
+            <span aria-live="polite">
+              {result === "idle" ? "Copy JSON" : result === "copied" ? "Copied JSON" : "Copy failed, select the text"}
+            </span>
           </button>
           <a class="pill pill-ghost pill-sm" href={MODELS_FILE_URL} rel="noopener" target="_blank">
             Open data/models.json

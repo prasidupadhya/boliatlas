@@ -1,0 +1,211 @@
+/* Sources & credits, and the 404 page. Loaded only on those pages, after style.css. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.page main {
+  flex: 1;
+}
+.page .toplinks {
+  display: flex;
+}
+.page .toplinks a,
+.credit-nav a,
+.page .colophon a {
+  padding: 4px 0;
+}
+.page .colophon {
+  margin-top: 0;
+  padding-bottom: 28px;
+}
+
+.credit-hero {
+  padding: 64px 0 56px;
+}
+.credit-hero h1 {
+  font-size: clamp(36px, 5vw, 60px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+.credit-hero p {
+  max-width: 58ch;
+  margin-top: 18px;
+  font-size: 18px;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.credit-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin-top: 28px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.not-found .pill {
+  margin-top: 28px;
+}
+
+.credit-section {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 24px 64px;
+  padding: 40px 0 56px;
+  border-top: 1px solid var(--rule-strong);
+  scroll-margin-top: 8px;
+}
+.credit-intro {
+  position: sticky;
+  top: 28px;
+  align-self: start;
+}
+.credit-intro h2,
+.credit-end h2 {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.credit-intro p,
+.credit-end p {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.page main a:not(.pill) {
+  text-decoration-color: var(--rule-strong);
+  transition: text-decoration-color 160ms var(--ease);
+}
+.page main a:not(.pill):hover {
+  text-decoration-color: currentColor;
+}
+
+.works,
+.lab-models {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.work {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 2px 32px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 14px;
+}
+.work:first-child {
+  padding-top: 0;
+}
+.work-name {
+  justify-self: start;
+  font-size: 16px;
+  font-weight: 600;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.work-by {
+  grid-row: 2;
+  color: var(--muted);
+}
+.work-note {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  line-height: 1.6;
+}
+
+.lab {
+  padding: 26px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.lab:first-child {
+  padding-top: 0;
+}
+.lab h3 {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.lab-people {
+  max-width: 66ch;
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.lab-people a {
+  margin-left: 0.5em;
+  color: var(--ink);
+}
+.lab-models {
+  margin-top: 10px;
+}
+.lab-models li {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) 36px minmax(0, 240px);
+  align-items: baseline;
+  gap: 0 12px;
+  padding: 5px 0;
+  font-size: 14px;
+}
+.lab-model {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
+}
+.lab-model a {
+  padding: 2px 0;
+}
+.lab-demo,
+.lab-kind,
+.lab-license {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.credit-end {
+  padding: 40px 0 72px;
+  border-top: 1px solid var(--rule-strong);
+}
+.credit-end .pill {
+  margin-top: 20px;
+}
+
+@media (max-width: 860px) {
+  .credit-section {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 32px 0 40px;
+  }
+  .credit-intro {
+    position: static;
+  }
+}
+
+@media (max-width: 720px) {
+  .credit-hero {
+    padding: 36px 0;
+  }
+  .credit-hero p {
+    font-size: 16px;
+  }
+  .work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .work-by,
+  .work-note {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .lab-models li {
+    grid-template-columns: 8px minmax(0, 1fr) 32px;
+    padding: 7px 0;
+  }
+  .lab-license {
+    grid-column: 2 / -1;
+  }
+}

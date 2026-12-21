@@ -26,6 +26,10 @@ npm run check:links
 
 Add a verified TTS or STT entry to `data/models.json` and open a pull request. Run `npm run build && npm test` to validate.
 
+## Sources and credits
+
+Every lab, author, dataset, base model, typeface and tool is credited at [boliatlas.vercel.app/credits](https://boliatlas.vercel.app/credits). Labs and models come from `data/models.json`; everything else is in `data/credits.json`.
+
 ## License
 
 - Code: MIT (`LICENSE`)

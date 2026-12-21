@@ -153,13 +153,14 @@
     "lab": "Naamche Labs",
     "labUrl": "https://naamchelabs.com/",
     "modelUrl": "https://huggingface.co/Aarjan/swar",
+    "demoUrl": "https://naamchelabs.com/playground",
     "scope": "nepal_lab",
     "modality": "tts",
     "availability": "open_weight",
     "status": "verified",
     "censusLanguageIds": ["nepa1254", "stan1293"],
     "modelLicense": "CC BY-SA 4.0",
-    "verifiedAt": "2026-12-14",
+    "verifiedAt": "2026-12-21",
     "notes": "Nepali and English speech synthesis (Maya & Aarav presets) with voice cloning.",
     "sample": null
   },
@@ -562,7 +563,7 @@
   {
     "id": "sidskarki-qwen3-asr-nepali",
     "name": "Qwen3-ASR-Nepali",
-    "lab": "Siddhartha Karki",
+    "lab": "Siddhant Singh Karki",
     "labUrl": "https://huggingface.co/sidskarki",
     "modelUrl": "https://huggingface.co/sidskarki/Qwen3-ASR-Nepali",
     "scope": "nepal_lab",
@@ -571,7 +572,7 @@
     "status": "verified",
     "censusLanguageIds": ["nepa1254"],
     "modelLicense": "Community Use v1.0",
-    "verifiedAt": "2026-12-15",
+    "verifiedAt": "2026-12-21",
     "notes": "Fine-tuned Qwen3-ASR-1.7B evaluated across FLEURS, IndicVoices-R, and OpenSLR-43 (41.4% macro-average WER).",
     "sample": null
   },
@@ -678,7 +679,7 @@
   {
     "id": "bhojpuri-f5-tts",
     "name": "Bhojpuri-F5-TTS",
-    "lab": "Community (gentleman101)",
+    "lab": "Naman Pandey (gentleman101)",
     "labUrl": "https://huggingface.co/gentleman101",
     "modelUrl": "https://huggingface.co/gentleman101/bhojpuri-f5-tts",
     "scope": "global_open",
@@ -687,14 +688,14 @@
     "status": "verified",
     "censusLanguageIds": ["bhoj1244"],
     "modelLicense": "CC BY 4.0",
-    "verifiedAt": "2026-12-14",
+    "verifiedAt": "2026-12-21",
     "notes": "LoRA fine-tune of IndicF5 on the SYSPIN Bhojpuri studio speech corpus.",
     "sample": null
   },
   {
     "id": "artpark-dhvaani-0-5",
     "name": "DhVaani 0.5",
-    "lab": "ARTPARK at IISc",
+    "lab": "ARTPARK-IISc",
     "labUrl": "https://huggingface.co/ARTPARK-IISc",
     "modelUrl": "https://huggingface.co/ARTPARK-IISc/DhVaani-0.5",
     "scope": "global_open",
@@ -1039,7 +1040,7 @@
   {
     "id": "artpark-sravaani-1-5",
     "name": "SraVaani 1.5",
-    "lab": "ARTPARK at IISc",
+    "lab": "ARTPARK-IISc",
     "labUrl": "https://huggingface.co/ARTPARK-IISc",
     "modelUrl": "https://huggingface.co/ARTPARK-IISc/SraVaani-1.5",
     "demoUrl": "https://huggingface.co/spaces/ARTPARK-IISc/SraVaani-Multilingual-ASR",
@@ -1056,7 +1057,7 @@
   {
     "id": "whisper-tiny-maithili",
     "name": "Whisper Tiny Maithili",
-    "lab": "Ritesh (rockerritesh)",
+    "lab": "Sumit Yadav (rockerritesh)",
     "labUrl": "https://huggingface.co/rockerritesh",
     "modelUrl": "https://huggingface.co/rockerritesh/whisper-tiny-maithili",
     "demoUrl": "https://huggingface.co/spaces/rockerritesh/maithili-asr",
@@ -1066,7 +1067,7 @@
     "status": "verified",
     "censusLanguageIds": ["mait1250"],
     "modelLicense": "Apache-2.0",
-    "verifiedAt": "2026-12-14",
+    "verifiedAt": "2026-12-21",
     "notes": "Whisper Tiny fine-tuned on the SYSPIN Maithili speech corpus.",
     "sample": null
   }

@@ -71,8 +71,8 @@ export function renderCards(atlas: AtlasBundle, map: MapBundle, dist: string): v
   ].filter((file) => existsSync(file));
   const font = { fontFiles: [...fontFiles, ...fallback], loadSystemFonts: fallback.length < 2 };
 
-  const national = computeNationalCoverage(atlas, "nepal_lab", "tts").proportion;
-  const covered = getVerifiedLanguageSet(atlas.models, "nepal_lab", "tts");
+  const national = computeNationalCoverage(atlas, "nepal_lab").proportion;
+  const covered = getVerifiedLanguageSet(atlas.models, "nepal_lab");
   const languages = buildLanguageLookup(atlas.languages);
   const coverageBySlug = new Map(
     atlas.districts.map((d) => [d.slug, computeDistrictCoverage(d, covered).proportion]),
@@ -100,8 +100,8 @@ export function renderCards(atlas: AtlasBundle, map: MapBundle, dist: string): v
           <text x="48" y="354" font-size="144">${formatPct(result?.proportion ?? national)}</text>
         </g>
         <g fill="#5A5852" font-size="29">
-          <text x="56" y="431">${district ? "covered by a Nepali-lab AI voice" : "of Nepal reports a mother tongue"}</text>
-          <text x="56" y="470">${district ? `vs. ${formatPct(national)} nationally` : "with a Nepali-lab AI voice"}</text>
+          <text x="56" y="431">${district ? "covered by Nepali-lab speech AI" : "of Nepal reports a mother tongue"}</text>
+          <text x="56" y="470">${district ? `vs. ${formatPct(national)} nationally` : "with Nepali-lab speech AI"}</text>
         </g>
         ${renderMapPanel(map, coverageBySlug, district?.slug ?? null)}
         <text x="56" y="588" font-size="26">${escapeMarkup(footer)}</text>

@@ -30,6 +30,8 @@ export default defineConfig({
   testMatch: "atlas.spec.ts",
   use: {
     baseURL,
+    // The village is a WebGL scene; on a Mac, draw it with the GPU instead of a software renderer that eats every core.
+    ...(process.platform === "darwin" ? { launchOptions: { args: ["--use-angle=metal"] } } : {}),
     ...(!existsSync(chromium.executablePath()) && existsSync("/Applications/Google Chrome.app") ? { channel: "chrome" } : {}),
   },
   webServer: { command: `node --input-type=module -e '${server}'`, url: baseURL },

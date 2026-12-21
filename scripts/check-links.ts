@@ -1,15 +1,18 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import type { VoiceModelEntry } from "../src/types.js";
+import { setTimeout as sleep } from "node:timers/promises";
+import { compileCredits } from "./compile-credits.js";
+import { compileAtlasData } from "./compile-data.js";
 
-const ROOT = resolve(import.meta.dirname, "..");
-
-async function checkUrl(url: string): Promise<{ ok: boolean; detail: string }> {
+async function checkUrl(url: string, attempt = 0): Promise<{ ok: boolean; detail: string }> {
   try {
     const res = await fetch(url, {
-      headers: { "User-Agent": "BoliAtlas-LinkCheck/1.0" },
+      headers: { "User-Agent": "LinkCheck/1.0" },
       signal: AbortSignal.timeout(15_000),
     });
+    // Hugging Face throttles bursts; wait and ask again instead of calling the link dead.
+    if (res.status === 429 && attempt < 8) {
+      await sleep(Math.min(Number(res.headers.get("retry-after")) || 20, 60) * 1000);
+      return checkUrl(url, attempt + 1);
+    }
     if (!res.ok) {
       return { ok: false, detail: `HTTP ${res.status}` };
     }
@@ -17,7 +20,7 @@ async function checkUrl(url: string): Promise<{ ok: boolean; detail: string }> {
     const spaceMatch = /^https:\/\/huggingface\.co\/spaces\/([^/]+\/[^/?#]+)/.exec(url);
     if (spaceMatch) {
       const apiRes = await fetch(`https://huggingface.co/api/spaces/${spaceMatch[1]}`, {
-        headers: { "User-Agent": "BoliAtlas-LinkCheck/1.0" },
+        headers: { "User-Agent": "LinkCheck/1.0" },
         signal: AbortSignal.timeout(15_000),
       });
       if (!apiRes.ok) {
@@ -36,24 +39,34 @@ async function checkUrl(url: string): Promise<{ ok: boolean; detail: string }> {
   }
 }
 
-const models = JSON.parse(readFileSync(resolve(ROOT, "data/models.json"), "utf8")) as VoiceModelEntry[];
-const urls = new Set<string>();
-for (const m of models) {
-  urls.add(m.modelUrl);
-  urls.add(m.labUrl);
-  if (m.demoUrl) urls.add(m.demoUrl);
-}
+// Nepal government sites answer only on some networks, so no reply from them is a warning, not a dead link.
+const PATCHY = /\.gov\.np$/;
+
+const atlas = compileAtlasData();
+const credits = compileCredits(atlas.models);
+const urls = [
+  ...new Set([
+    ...atlas.models.flatMap((m) => [m.modelUrl, m.labUrl, ...(m.demoUrl ? [m.demoUrl] : [])]),
+    ...Object.values(credits.labs).flatMap((l) => [l.url, l.paper].filter((u) => u !== undefined)),
+    ...[...credits.data, ...credits.models, ...credits.datasets, ...credits.tools].map((w) => w.url),
+  ]),
+];
 
 let failures = 0;
-for (const url of urls) {
-  const result = await checkUrl(url);
-  const tag = result.ok ? "OK  " : "FAIL";
-  console.log(`[${tag}] ${result.detail.padEnd(26)} ${url}`);
-  if (!result.ok) failures += 1;
-}
+const queue = [...urls];
+await Promise.all(
+  Array.from({ length: 4 }, async () => {
+    for (let url = queue.shift(); url !== undefined; url = queue.shift()) {
+      const result = await checkUrl(url);
+      const warn = !result.ok && PATCHY.test(new URL(url).hostname) && !result.detail.startsWith("HTTP");
+      console.log(`[${result.ok ? "OK  " : warn ? "WARN" : "FAIL"}] ${result.detail.padEnd(26)} ${url}`);
+      if (!result.ok && !warn) failures += 1;
+    }
+  }),
+);
 
 if (failures > 0) {
-  console.error(`\n${failures} outbound model/lab link(s) failed live check.`);
+  console.error(`\n${failures} outbound link(s) failed live check.`);
   process.exit(1);
 }
-console.log(`\nAll ${urls.size} outbound model/lab links verified live.`);
+console.log(`\nAll ${urls.length} outbound links checked.`);

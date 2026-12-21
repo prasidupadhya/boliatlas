@@ -3,7 +3,8 @@ BoliAtlas Third-Party Notices & Separate Licenses
 
 The MIT License in LICENSE applies strictly to original application code in
 src/, scripts/, and tests/. Third-party data, boundaries, fonts, and audio
-clips retain their respective licenses:
+clips retain their respective licenses. The full list of labs, authors, datasets,
+base models and tools is in data/credits.json and at /credits on the site:
 
 1. Nepal Language Statistics (data/raw/census-admin0.csv, data/raw/census-admin2.csv)
    Source: CLEAR Global / Humanitarian Data Exchange (HDX), "Nepal: Languages",
@@ -27,12 +28,12 @@ clips retain their respective licenses:
      Indigenous weights are CC BY-NC-ND 4.0 and are NOT redistributed here.
      Audio clips are published only with explicit written clearance.
    - Naamche Labs (Swar): https://huggingface.co/Aarjan/swar (CC BY-SA 4.0).
-   - HimalayaAI (Himalaya TTS 115M): https://huggingface.co/himalaya-ai/himalaya-tts-115m
+   - HimalayaAI (Himalaya TTS 115M): https://tarkahq.com/utilities/himalaya-tts-115m/
      (Himalaya Research-Only — linked out, not redistributed without permission).
    - AI4Bharat Indic Parler-TTS: https://huggingface.co/ai4bharat/indic-parler-tts (Apache-2.0).
    - Meta MMS-TTS: https://huggingface.co/facebook (CC BY-NC 4.0).
 
 4. Self-Hosted Fonts (public/fonts/)
-   - Source Serif 4 (Adobe) — SIL Open Font License 1.1
+   - Plus Jakarta Sans (Tokotype) — SIL Open Font License 1.1
    - Mukta (Ek Type) — SIL Open Font License 1.1
    - Noto Sans Limbu & Noto Sans Newa (Google Noto) — SIL Open Font License 1.1
