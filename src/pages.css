@@ -209,3 +209,23 @@
     grid-column: 2 / -1;
   }
 }
+
+/* Without script, the arrow follows the scroll position where the browser can, and stays visible where it cannot. */
+.page .scroll-top {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+@supports (animation-timeline: scroll()) {
+  .page .scroll-top {
+    animation: near-end linear both;
+    animation-timeline: scroll(root);
+    animation-range: calc(100% - 700px) calc(100% - 500px);
+  }
+}
+@keyframes near-end {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+}

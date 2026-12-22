@@ -37,3 +37,10 @@ base models and tools is in data/credits.json and at /credits on the site:
    - Plus Jakarta Sans (Tokotype) — SIL Open Font License 1.1
    - Mukta (Ek Type) — SIL Open Font License 1.1
    - Noto Sans Limbu & Noto Sans Newa (Google Noto) — SIL Open Font License 1.1
+
+5. Closing Photograph (public/images/poon-hill-*)
+   Source: "Panorama from poonhill-2019-BJ.jpg" by Bijay Chaurasia
+   URL: https://commons.wikimedia.org/wiki/File:Panorama_from_poonhill-2019-BJ.jpg
+   License: CC BY-SA 4.0. Changes: cropped, resized, darkened, and a depth map
+   estimated with Depth Anything V2 Small (Apache-2.0). These adapted files stay
+   under CC BY-SA 4.0.

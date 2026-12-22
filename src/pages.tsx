@@ -139,7 +139,7 @@ export function CreditsPage(props: { models: readonly VoiceModelEntry[]; credits
           page.
         </p>
         <nav class="credit-nav" aria-label="On this page">
-          <a href="#data">Census &amp; map</a>
+          <a href="#data">Census, map &amp; photo</a>
           <a href="#nepali-labs">Nepali labs</a>
           <a href="#global-open">Global open</a>
           <a href="#base-models">Base models</a>
@@ -148,7 +148,7 @@ export function CreditsPage(props: { models: readonly VoiceModelEntry[]; credits
         </nav>
       </div>
 
-      <Section id="data" title="Census & map" note="Where the languages, shares and district borders come from.">
+      <Section id="data" title="Census, map & photo" note="Where the languages, shares, district borders and closing photograph come from.">
         <ul class="works">
           {credits.data.map((w) => (
             <Work key={w.name} name={w.name} by={w.by} url={w.url} license={w.license} note={w.use} />
@@ -204,6 +204,11 @@ export function CreditsPage(props: { models: readonly VoiceModelEntry[]; credits
         </ul>
       </Section>
 
+      <a class="scroll-top" href="#top" aria-label="Scroll back to top">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" />
+        </svg>
+      </a>
       <div class="credit-end">
         <h2>Is a credit missing or wrong?</h2>
         <p>

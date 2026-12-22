@@ -1,4 +1,4 @@
-import type { VoiceModelEntry } from "./types.js";
+import type { LanguageMeta, VoiceModelEntry } from "./types.js";
 
 export const REPO_URL = "https://github.com/prasidupadhya/boliatlas";
 
@@ -13,4 +13,11 @@ export function formatDay(iso: string): string {
 /** The day the newest model entry was checked. */
 export function latestCheck(models: readonly VoiceModelEntry[]): string {
   return models.reduce((latest, m) => (m.verifiedAt > latest ? m.verifiedAt : latest), "");
+}
+
+/** "Nepal Bhasa (Kathmandu Valley Newari)" → main "Nepal Bhasa", qualifier "Kathmandu Valley Newari". */
+export function splitName(lang: LanguageMeta): Readonly<{ main: string; qualifier: string | null }> {
+  if (lang.id === "Unknown") return { main: "Not stated", qualifier: null };
+  const m = /^(.*?)\s*\((.+)\)$/.exec(lang.displayName);
+  return m === null ? { main: lang.displayName, qualifier: null } : { main: m[1] ?? "", qualifier: m[2] ?? null };
 }

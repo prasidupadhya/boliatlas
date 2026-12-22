@@ -25,8 +25,8 @@ import type {
 } from "./types.js";
 import { CountUp } from "./CountUp.js";
 import { GlidePillTabs, type GlidePillOption } from "./GlidePillTabs.js";
-import { formatDay, latestCheck, REPO_URL } from "./site.js";
-import { VillageLandscape } from "./VillageLandscape.js";
+import { formatDay, latestCheck, REPO_URL, splitName } from "./site.js";
+import { Homeland } from "./Homeland.js";
 
 export interface AppProps {
   atlas: AtlasBundle;
@@ -340,13 +340,6 @@ function slugFromPath(path: string, valid: ReadonlySet<string>): string | null {
   return valid.has(slug) ? slug : null;
 }
 
-/** "Nepal Bhasa (Kathmandu Valley Newari)" → main "Nepal Bhasa", qualifier "Kathmandu Valley Newari". */
-function splitName(lang: LanguageMeta): Readonly<{ main: string; qualifier: string | null }> {
-  if (lang.id === "Unknown") return { main: "Not stated", qualifier: null };
-  const m = /^(.*?)\s*\((.+)\)$/.exec(lang.displayName);
-  return m === null ? { main: lang.displayName, qualifier: null } : { main: m[1] ?? "", qualifier: m[2] ?? null };
-}
-
 function shortName(lang: LanguageMeta | undefined, id: string): string {
   return lang === undefined ? id : splitName(lang).main;
 }
@@ -563,11 +556,8 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
   }, []);
 
   function scrollToTop(): void {
-    select(null);
-    if (typeof window !== "undefined") {
-      const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-      window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
-    }
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
   }
 
   useIsomorphicLayoutEffect(() => {
@@ -690,6 +680,7 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
   const goHome = (e: MouseEvent): void => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
+    select(null);
     scrollToTop();
   };
 
@@ -703,10 +694,7 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
       ) ?? null,
     [byRank, mapMode, ttsCovered, sttCovered],
   );
-  const namedLanguageCount = useMemo(
-    () => atlas.languages.filter((l) => l.id !== "Unknown").length,
-    [atlas],
-  );
+  const named = useMemo(() => byRank.filter((l) => l.id !== "Unknown"), [byRank]);
   const lastUpdated = useMemo(() => latestCheck(atlas.models), [atlas]);
   const pctLabel = (c: DualCov): string =>
     mapMode === "both" ? `TTS ${formatPct(c.ttsProportion)} · STT ${formatPct(c.sttProportion)}` : formatPct(modeShare(c, mapMode));
@@ -1115,22 +1103,18 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
         {/* Pitch-black gallery: voices that speak, then models that listen */}
         <VoiceRoom key={filter} languages={byRank} models={atlas.models} filter={filter} player={player} />
 
-        {/* Village landscape with the invitation card */}
-        <section class="exhibit" aria-labelledby="invite-title">
-          <VillageLandscape />
-          <div class="notch">
-            <h2 id="invite-title">
-              <span class="num">{atlas.officialCensusMotherTonguesCount}</span> mother tongues, one homeland.
-            </h2>
+        {/* The invitation, over one light per language */}
+        <Homeland languages={named} tts={ttsCovered} stt={sttCovered} onContribute={onContribute}>
+          <h2 id="invite-title">
+            <span class="num">{atlas.officialCensusMotherTonguesCount}</span> mother tongues, one homeland.
+          </h2>
+          <div class="homeland-ask">
             <p>One pull request to data/models.json turns a silent district crimson or blue.</p>
             <a class="pill pill-paper" href={MODELS_FILE_URL} rel="noopener" target="_blank">
               Contribute a Model
             </a>
-            <p class="notch-foot" aria-hidden="true">
-              Rural Nepal · Census 2021
-            </p>
           </div>
-        </section>
+        </Homeland>
       </main>
 
       <footer id="sources" class="sources" ref={sourcesRef}>
@@ -1185,7 +1169,7 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
           </div>
           <p class="colophon">
             <span>
-              <span class="notranslate">boliatlas</span> · Open data, open source · {namedLanguageCount}{" "}
+              <span class="notranslate">boliatlas</span> · Open data, open source · {named.length}{" "}
               languages mapped across 77 districts · Last updated{" "}
               <time class="num" dateTime={lastUpdated}>
                 {formatDay(lastUpdated)}

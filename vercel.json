@@ -24,7 +24,7 @@
       ]
     },
     {
-      "source": "/(audio|og)/(.*)",
+      "source": "/(audio|images|og)/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=86400" }
       ]

@@ -52,14 +52,11 @@ test("national map loads without overflow or unsolicited audio", async ({ page }
   await expect(page.locator(".colophon time")).toHaveAttribute("datetime", updated);
   await expect(page.locator("svg path[data-district-slug]")).toHaveCount(77);
   await checkWidth(page);
-  const village = page.locator('canvas[data-village-backdrop="true"]');
-  await village.scrollIntoViewIfNeeded();
-  await expect(village).toBeVisible();
-  await expect(village).toHaveAttribute("data-village-ready", "true", { timeout: 15000 });
-  const bounds = await village.boundingBox();
-  expect(bounds?.width).toBeGreaterThanOrEqual(300);
-  expect(bounds?.height).toBeGreaterThanOrEqual(200);
-  await checkVillagePixels(page);
+  const homeland = page.locator(".homeland");
+  await homeland.scrollIntoViewIfNeeded();
+  await expect(homeland).toHaveAttribute("data-ready", "true", { timeout: 15000 });
+  await checkScenePixels(page, "canvas.homeland-sky");
+  await expect(homeland).toContainText("Each light is one of the 111 languages on this map.");
   await checkWidth(page);
   const fontBytes = await page.evaluate(() => (performance.getEntriesByType("resource") as PerformanceResourceTiming[])
     .filter(entry => new URL(entry.name).pathname.startsWith("/fonts/"))
@@ -68,17 +65,16 @@ test("national map loads without overflow or unsolicited audio", async ({ page }
   expect(fontBytes).toBeLessThanOrEqual(90 * 1024);
 });
 
-async function checkVillagePixels(page: Page) {
-  const shades = await page.locator("canvas.village").evaluate(canvas => {
+async function checkScenePixels(page: Page, selector: string) {
+  await expect.poll(() => page.locator(selector).evaluate(canvas => {
     const sample = document.createElement("canvas");
     const context = sample.getContext("2d")!;
     context.drawImage(canvas as HTMLCanvasElement, 0, 0, 64, 32);
     return new Set(new Uint32Array(context.getImageData(0, 0, 64, 32).data.buffer)).size;
-  });
-  expect(shades).toBeGreaterThan(64);
+  })).toBeGreaterThan(64);
 }
 
-test("village paints without WebGL", async ({ page }) => {
+test("without WebGL the photograph and the lights still show", async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, {
       apply(original, canvas, args) {
@@ -87,10 +83,36 @@ test("village paints without WebGL", async ({ page }) => {
     });
   });
   await page.goto("/");
-  const village = page.locator("canvas.village");
-  await village.scrollIntoViewIfNeeded();
-  await expect(village).toHaveAttribute("data-village-renderer", "2d");
-  await checkVillagePixels(page);
+  await page.locator(".homeland").scrollIntoViewIfNeeded();
+  await expect(page.locator(".homeland")).toHaveAttribute("data-ready", "true");
+  await expect(page.locator("canvas.homeland-sky")).toBeHidden();
+  expect(await page.locator(".homeland-photo").evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(900);
+  await checkScenePixels(page, "canvas.homeland-lights");
+});
+
+test("a dark light names its language and opens the contribute dialog", async ({ page, isMobile }) => {
+  await page.goto("/");
+  const homeland = page.locator(".homeland");
+  await homeland.scrollIntoViewIfNeeded();
+  await expect(homeland).toHaveAttribute("data-ready", "true");
+  // Hovers over a grid of points until one is on a silent language, then selects it for real.
+  const spot = await homeland.evaluate(async section => {
+    const box = section.getBoundingClientRect();
+    for (let y = box.height * 0.45; y < box.height * 0.85; y += 14) {
+      for (let x = 20; x < box.width - 20; x += 14) {
+        section.dispatchEvent(new PointerEvent("pointermove", { pointerType: "mouse", clientX: box.left + x, clientY: box.top + y, bubbles: true }));
+        // Two frames: the tooltip is redrawn after the first.
+        for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame);
+        if (section.querySelector(".homeland-tip")?.textContent?.includes("Still silent")) return { x, y };
+      }
+    }
+    return null;
+  });
+  expect(spot).not.toBeNull();
+  const name = await page.locator(".homeland-tip strong").textContent();
+  if (isMobile) await homeland.tap({ position: spot! });
+  else await homeland.click({ position: spot! });
+  await expect(page.getByRole("dialog")).toContainText(name!);
 });
 
 test("map and district picker stay synchronized", async ({ page }) => {
@@ -419,7 +441,7 @@ test("dark room presents TTS and STT shelves with a modality-switching models di
   await expect(dialog).toHaveCount(0);
 });
 
-test("scroll-top arrow appears only at sources and resets the URL", async ({ page }) => {
+test("scroll-top arrow appears only at sources and keeps the selected district", async ({ page }) => {
   await page.goto("/siraha");
   const arrow = page.locator(".scroll-top");
   await expect(arrow).not.toHaveClass(/is-visible/);
@@ -427,8 +449,19 @@ test("scroll-top arrow appears only at sources and resets the URL", async ({ pag
   await expect(arrow).toHaveClass(/is-visible/);
   await expect(page.getByRole("button", { name: /Back to top/ })).toHaveCount(0);
   await arrow.click();
-  await expect(page).toHaveURL("/");
-  await expect(page).toHaveTitle("BoliAtlas — Nepal's Voice Atlas");
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page).toHaveURL("/siraha");
+  await expect(arrow).not.toHaveClass(/is-visible/);
+});
+
+test("the credits page has a working scroll-top arrow", async ({ page }) => {
+  await page.goto("/credits");
+  const arrow = page.getByRole("link", { name: "Scroll back to top" });
+  await expect(arrow).toBeHidden();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(arrow).toBeVisible();
+  await arrow.click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });
 
 test("reloading a district route and clicking the BoliAtlas header resets URL, title, canonical, and page copy", async ({ page }) => {

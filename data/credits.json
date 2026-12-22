@@ -42,6 +42,13 @@
       "url": "https://glottolog.org/",
       "license": "CC BY 4.0",
       "use": "Language codes such as nepa1254 for Nepali"
+    },
+    {
+      "name": "Panorama from Poon Hill",
+      "by": "Bijay Chaurasia, on Wikimedia Commons",
+      "url": "https://commons.wikimedia.org/wiki/File:Panorama_from_poonhill-2019-BJ.jpg",
+      "license": "CC BY-SA 4.0",
+      "use": "The Himalaya before sunrise at the end of the home page, cropped and darkened"
     }
   ],
   "models": [
@@ -82,12 +89,12 @@
     { "name": "LibriSpeech", "by": "Vassil Panayotov et al.", "url": "https://www.openslr.org/12/", "usedBy": ["ampixa-sanoasr"] }
   ],
   "tools": [
+    { "name": "Depth Anything V2 Small", "by": "Lihe Yang and co-authors", "url": "https://huggingface.co/depth-anything/Depth-Anything-V2-Small", "license": "Apache-2.0", "use": "Depth in the Poon Hill photograph" },
     { "name": "Plus Jakarta Sans", "by": "Tokotype", "url": "https://github.com/tokotype/PlusJakartaSans", "license": "OFL 1.1", "use": "Latin typeface" },
     { "name": "Mukta", "by": "Girish Dalvi, Ek Type", "url": "https://github.com/EkType/Mukta", "license": "OFL 1.1", "use": "Devanagari typeface" },
     { "name": "Noto Sans Limbu", "by": "The Noto Project Authors", "url": "https://github.com/notofonts/limbu", "license": "OFL 1.1", "use": "Limbu script" },
     { "name": "Noto Sans Newa", "by": "The Noto Project Authors", "url": "https://github.com/notofonts/newa", "license": "OFL 1.1", "use": "Newa script" },
     { "name": "Preact", "by": "Jason Miller and contributors", "url": "https://github.com/preactjs/preact", "license": "MIT", "use": "Interface" },
-    { "name": "three.js", "by": "mrdoob and contributors", "url": "https://github.com/mrdoob/three.js", "license": "MIT", "use": "The village scene" },
     { "name": "mapshaper", "by": "Matthew Bloch", "url": "https://github.com/mbloch/mapshaper", "license": "MPL 2.0", "use": "Simplifying district boundaries" },
     { "name": "resvg-js", "by": "The resvg-js contributors", "url": "https://github.com/thx/resvg-js", "license": "MPL 2.0", "use": "Share cards and icons" },
     { "name": "esbuild", "by": "Evan Wallace", "url": "https://esbuild.github.io/", "license": "MIT", "use": "Bundling" },

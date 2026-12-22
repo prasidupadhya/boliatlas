@@ -230,7 +230,6 @@ p {
 .spotlight h3,
 .compare-head,
 .sources h3,
-.notch-foot,
 .tag {
   font-size: 11px;
   font-weight: 600;
@@ -2529,70 +2528,100 @@ button.hero-stat:hover {
   overflow-wrap: anywhere;
 }
 
-/* ───── Village landscape + invitation ───── */
-.exhibit {
+/* ───── Homeland: the invitation over a lit valley ───── */
+.homeland {
   position: relative;
   display: grid;
-  place-items: center;
-  min-height: 620px;
+  height: clamp(640px, 50vw, 900px);
   overflow: hidden;
-  background: linear-gradient(180deg, #8aa5b8 0%, #f1d4a4 38%, #8f925c 68%, #5e5a36 100%);
+  background: linear-gradient(#2f5f8e, #14385c 60%, #0a0f12);
+  color: var(--white);
 }
-.village {
+.homeland[data-pointing="true"] {
+  cursor: pointer;
+}
+.homeland picture,
+.homeland-photo,
+.homeland-sky,
+.homeland-lights {
   position: absolute;
   inset: 0;
-  display: block;
   width: 100%;
   height: 100%;
-  opacity: 0;
-  transition: opacity 320ms var(--ease);
 }
-.village[data-village-ready="true"] {
-  opacity: 1;
+.homeland-photo {
+  object-fit: cover;
+  object-position: 12% 50%;
+  transform: scale(1.03);
 }
-.notch {
-  position: relative;
-  z-index: 1;
-  width: min(420px, calc(100% - var(--gutter) * 2));
-  margin: 64px 0;
-  padding: 40px 36px 22px;
-  background: var(--black);
-  color: var(--white);
-  text-align: center;
-  clip-path: polygon(
-    18px 0,
-    calc(100% - 18px) 0,
-    100% 18px,
-    100% calc(100% - 18px),
-    calc(100% - 18px) 100%,
-    18px 100%,
-    0 calc(100% - 18px),
-    0 18px
+@media (max-width: 1100px) {
+  .homeland-photo {
+    object-position: 48% 50%;
+  }
+}
+.homeland-sky[hidden] {
+  display: none;
+}
+.homeland-lights {
+  mix-blend-mode: screen;
+}
+/* The sky is darker behind the words, so they stay readable over any crop. */
+.homeland-text::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(50% - 50vw);
+  z-index: -1;
+  background: radial-gradient(
+    ellipse 72% 52% at 14% 16%,
+    rgba(3, 20, 46, 0.62),
+    rgba(3, 20, 46, 0.5) 50%,
+    transparent
   );
+  pointer-events: none;
 }
-.notch h2 {
-  font-size: 30px;
+.homeland-text {
+  position: relative;
+  z-index: 0;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  justify-items: start;
+  padding-top: 64px;
+  padding-bottom: 22px;
+}
+.homeland h2 {
+  align-self: start;
+  max-width: 11em;
+  font-size: clamp(34px, 3.9vw, 56px);
   font-weight: 600;
-  line-height: 1.12;
-  letter-spacing: -0.025em;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
-.notch p {
-  margin-top: 14px;
-  font-size: 15px;
+.homeland-ask p {
+  max-width: 36ch;
+  margin: 16px 0 22px;
+  font-size: 16px;
   line-height: 1.5;
-  color: rgba(255, 255, 255, 0.74);
   text-wrap: pretty;
 }
-.notch .pill {
-  margin-top: 24px;
-  min-height: 38px;
-  padding: 9px 18px;
+.homeland-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 8px 40px;
+  width: 100%;
+  font-size: 14px;
 }
-.notch .notch-foot {
-  margin-top: 30px;
-  font-size: 10px;
-  letter-spacing: 0.14em;
+.homeland-credit {
+  margin-left: auto;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.78);
+}
+.homeland-tip {
+  min-width: 0;
+  transform: translate(-50%, calc(-100% - 16px));
+}
+.homeland-tip-act {
   color: var(--muted-dark);
 }
 
@@ -3055,19 +3084,31 @@ button.hero-stat:hover {
     grid-row: 2;
     justify-content: flex-start;
   }
-  .exhibit {
-    min-height: 440px;
-    padding: 28px 16px;
+  .homeland {
+    height: 780px;
   }
-  .notch {
-    max-width: 320px;
-    padding: 26px 20px 18px;
+  .homeland-photo {
+    object-position: 35% 50%;
   }
-  .notch h2 {
-    font-size: 23px;
+  .homeland-text::before {
+    background: linear-gradient(rgba(3, 20, 46, 0.62), rgba(3, 20, 46, 0.5) 16%, transparent 42%);
   }
-  .notch p {
-    font-size: 14px;
+  .homeland-text {
+    grid-template-rows: 1fr auto auto;
+    padding-top: 40px;
+  }
+  .homeland-ask p {
+    margin: 0 0 16px;
+    font-size: 15px;
+  }
+  .homeland-foot {
+    flex-direction: column;
+    align-items: start;
+    margin-top: 20px;
+    font-size: 13px;
+  }
+  .homeland-credit {
+    margin-left: 0;
   }
   .sources {
     padding-top: 44px;
