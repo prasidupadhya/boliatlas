@@ -11,7 +11,7 @@
     "check:links": "tsx scripts/check-links.ts",
     "build": "tsx scripts/build.ts",
     "typecheck": "tsc --noEmit",
-    "test:unit": "node --import tsx --test tests/data.test.ts tests/coverage.test.ts tests/negative.test.ts",
+    "test:unit": "node --import tsx --test tests/data.test.ts tests/coverage.test.ts tests/negative.test.ts tests/sky.test.ts",
     "test:e2e": "playwright test",
     "test": "npm run typecheck && npm run validate && npm run test:unit",
     "preview": "npx serve dist -l 4173"

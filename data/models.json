@@ -197,22 +197,6 @@
     "sample": null
   },
   {
-    "id": "chhatramani-nepali-matcha-tts",
-    "name": "Nepali Matcha-TTS",
-    "lab": "Chhatramani Yadav",
-    "labUrl": "https://huggingface.co/chhatramani",
-    "modelUrl": "https://huggingface.co/chhatramani/nepali-matcha-tts-full",
-    "scope": "nepal_lab",
-    "modality": "tts",
-    "availability": "open_source",
-    "status": "verified",
-    "censusLanguageIds": ["nepa1254"],
-    "modelLicense": "MIT",
-    "verifiedAt": "2026-12-20",
-    "notes": "20.9M two-speaker Nepali Matcha-TTS trained from scratch on Rasa. Research checkpoint with a separate HiFi-GAN vocoder and no formal evaluation yet.",
-    "sample": null
-  },
-  {
     "id": "pulchowk-codemix-vits",
     "name": "Nepali-English Code-Mixed VITS",
     "lab": "Pulchowk Campus (IOE, TU)",

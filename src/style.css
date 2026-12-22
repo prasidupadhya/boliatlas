@@ -2540,8 +2540,6 @@ button.hero-stat:hover {
 .homeland[data-pointing="true"] {
   cursor: pointer;
 }
-.homeland picture,
-.homeland-photo,
 .homeland-sky,
 .homeland-lights {
   position: absolute;
@@ -2549,21 +2547,16 @@ button.hero-stat:hover {
   width: 100%;
   height: 100%;
 }
-.homeland-photo {
-  object-fit: cover;
-  object-position: 12% 50%;
-  transform: scale(1.03);
-}
-@media (max-width: 1100px) {
-  .homeland-photo {
-    object-position: 48% 50%;
-  }
-}
-.homeland-sky[hidden] {
-  display: none;
-}
+.homeland-sky,
 .homeland-lights {
-  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 0.8s ease-out;
+}
+.homeland[data-ready="true"] canvas {
+  opacity: 1;
+}
+.homeland[data-still="true"] {
+  background: url("/images/himalaya-still.webp") 60% 50% / cover;
 }
 /* The sky is darker behind the words, so they stay readable over any crop. */
 .homeland-text::before {
@@ -2571,12 +2564,9 @@ button.hero-stat:hover {
   position: absolute;
   inset: 0 calc(50% - 50vw);
   z-index: -1;
-  background: radial-gradient(
-    ellipse 72% 52% at 14% 16%,
-    rgba(3, 20, 46, 0.62),
-    rgba(3, 20, 46, 0.5) 50%,
-    transparent
-  );
+  background:
+    radial-gradient(ellipse 72% 58% at 14% 18%, rgba(3, 20, 46, 0.64), rgba(3, 20, 46, 0.58) 50%, transparent),
+    linear-gradient(transparent 76%, rgba(3, 14, 30, 0.62) 94%);
   pointer-events: none;
 }
 .homeland-text {
@@ -2612,10 +2602,36 @@ button.hero-stat:hover {
   width: 100%;
   font-size: 14px;
 }
-.homeland-credit {
-  margin-left: auto;
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.78);
+.homeland-clock {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0 14px;
+  width: min(100%, 340px);
+}
+.homeland-clock label {
+  grid-column: 1 / -1;
+}
+.homeland-clock input {
+  height: 32px;
+  margin: 0;
+  accent-color: var(--white);
+  cursor: pointer;
+}
+.homeland-clock button {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.homeland :focus-visible {
+  outline-color: var(--white);
+}
+.homeland-clock[data-live="true"] button {
+  visibility: hidden;
 }
 .homeland-tip {
   min-width: 0;
@@ -3087,11 +3103,10 @@ button.hero-stat:hover {
   .homeland {
     height: 780px;
   }
-  .homeland-photo {
-    object-position: 35% 50%;
-  }
   .homeland-text::before {
-    background: linear-gradient(rgba(3, 20, 46, 0.62), rgba(3, 20, 46, 0.5) 16%, transparent 42%);
+    background:
+      linear-gradient(rgba(3, 20, 46, 0.62), rgba(3, 20, 46, 0.5) 16%, transparent 42%),
+      linear-gradient(transparent 58%, rgba(3, 14, 30, 0.62) 76%);
   }
   .homeland-text {
     grid-template-rows: 1fr auto auto;
@@ -3106,9 +3121,6 @@ button.hero-stat:hover {
     align-items: start;
     margin-top: 20px;
     font-size: 13px;
-  }
-  .homeland-credit {
-    margin-left: 0;
   }
   .sources {
     padding-top: 44px;

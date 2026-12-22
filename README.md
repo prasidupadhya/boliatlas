@@ -2,7 +2,7 @@
 
 **BoliAtlas** is an interactive voice atlas and open speech coverage scoreboard for Nepal's 77 districts and languages, built on the Nepal Census 2021 mother-tongue dataset.
 
-It tracks 61 verified open models across both Text to Speech (TTS) and Speech Recognition (STT): **78.2%** TTS (35 census languages, 20 models) and **77.9%** STT (34 census languages, 15 models) from Nepali labs including Ampixa 37, rising to **89.9%** TTS (44 languages) and **94.1%** STT (51 languages) with global open models, while highlighting the communities that remain silent. Switch the dual-color map between Both, TTS, and STT, inspect TTS and STT tabs on every language, listen to Sakhiya's Nepali sample, or open a shareable district route and build a pull-request entry for `data/models.json`.
+It tracks 60 verified open models across both Text to Speech (TTS) and Speech Recognition (STT): **78.2%** TTS (35 census languages, 19 models) and **77.9%** STT (34 census languages, 15 models) from Nepali labs including Ampixa 37, rising to **89.9%** TTS (44 languages) and **94.1%** STT (51 languages) with global open models, while highlighting the communities that remain silent. Switch the dual-color map between Both, TTS, and STT, inspect TTS and STT tabs on every language, listen to Sakhiya's Nepali sample, or open a shareable district route and build a pull-request entry for `data/models.json`.
 
 ## Run locally
 

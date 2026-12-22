@@ -52,7 +52,7 @@ const bundle = await build({
   jsx: "automatic",
   jsxImportSource: "preact",
   splitting: true,
-  external: ["/fonts/*"],
+  external: ["/fonts/*", "/images/*"],
   write: false,
 });
 mkdirSync(assets, { recursive: true });

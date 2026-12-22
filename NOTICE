@@ -38,9 +38,16 @@ base models and tools is in data/credits.json and at /credits on the site:
    - Mukta (Ek Type) — SIL Open Font License 1.1
    - Noto Sans Limbu & Noto Sans Newa (Google Noto) — SIL Open Font License 1.1
 
-5. Closing Photograph (public/images/poon-hill-*)
-   Source: "Panorama from poonhill-2019-BJ.jpg" by Bijay Chaurasia
-   URL: https://commons.wikimedia.org/wiki/File:Panorama_from_poonhill-2019-BJ.jpg
-   License: CC BY-SA 4.0. Changes: cropped, resized, darkened, and a depth map
-   estimated with Depth Anything V2 Small (Apache-2.0). These adapted files stay
-   under CC BY-SA 4.0.
+5. Closing Scene: Terrain (public/images/himalaya-base.png, himalaya-detail.webp)
+   Source: Copernicus DEM GLO-30, tiles around the Annapurna range
+   URL: https://registry.opendata.aws/copernicus-dem/
+   Changes: resampled to one viewing wedge and packed by scripts/compile-terrain.py.
+   © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided
+   under COPERNICUS by the European Union and ESA; all rights reserved.
+
+6. Closing Scene: Stars (public/images/stars.bin)
+   Source: HYG star database 4.1 by David Nash (astronexus)
+   URL: https://github.com/astronexus/HYG-Database
+   License: CC BY-SA 4.0. Changes: stars brighter than magnitude 6.5 and north of
+   12° south, reduced to position, brightness and colour. This file stays under
+   CC BY-SA 4.0.

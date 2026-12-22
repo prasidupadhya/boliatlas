@@ -33,7 +33,7 @@ test("national totals partition the union without double counting", () => {
 test("omitting modality includes both kinds of Nepali models", () => {
   const tts = getModelsForLanguage(atlas.models, "nepa1254", "nepal_lab", "tts");
   const stt = getModelsForLanguage(atlas.models, "nepa1254", "nepal_lab", "stt");
-  assert.equal(tts.length, 16);
+  assert.equal(tts.length, 15);
   assert.equal(stt.length, 13);
   assert.deepEqual(getModelsForLanguage(atlas.models, "nepa1254", "nepal_lab"), [...tts, ...stt]);
   assert(!isModelInFilter(stt[0]!, "all", "tts"));

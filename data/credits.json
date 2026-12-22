@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-21",
+  "checkedAt": "2026-12-22",
   "labs": {
     "Nikit Hamal": { "url": "https://github.com/NikitHamal" },
     "Naamche Labs": { "people": "Published by Arjan Chaudhary" },
@@ -44,11 +44,18 @@
       "use": "Language codes such as nepa1254 for Nepali"
     },
     {
-      "name": "Panorama from Poon Hill",
-      "by": "Bijay Chaurasia, on Wikimedia Commons",
-      "url": "https://commons.wikimedia.org/wiki/File:Panorama_from_poonhill-2019-BJ.jpg",
+      "name": "Copernicus DEM GLO-30",
+      "by": "European Union and ESA, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018",
+      "url": "https://registry.opendata.aws/copernicus-dem/",
+      "license": "Free with attribution",
+      "use": "The real shape of the Annapurna range at the end of the home page"
+    },
+    {
+      "name": "HYG star database 4.1",
+      "by": "David Nash (astronexus)",
+      "url": "https://github.com/astronexus/HYG-Database",
       "license": "CC BY-SA 4.0",
-      "use": "The Himalaya before sunrise at the end of the home page, cropped and darkened"
+      "use": "The 5,039 stars that turn above it at night"
     }
   ],
   "models": [
@@ -70,7 +77,7 @@
     { "name": "icefall", "by": "k2-fsa", "url": "https://github.com/k2-fsa/icefall", "usedBy": ["ampixa-sanoasr"] }
   ],
   "datasets": [
-    { "name": "Rasa", "by": "AI4Bharat", "url": "https://huggingface.co/datasets/ai4bharat/Rasa", "usedBy": ["ampixa-tiny-swar", "ngo-nepali-tts-v1", "ngo-nepali-asr-v3", "chhatramani-nepali-matcha-tts"] },
+    { "name": "Rasa", "by": "AI4Bharat", "url": "https://huggingface.co/datasets/ai4bharat/Rasa", "usedBy": ["ampixa-tiny-swar", "ngo-nepali-tts-v1", "ngo-nepali-asr-v3"] },
     { "name": "IndicVoices", "by": "AI4Bharat", "url": "https://huggingface.co/datasets/ai4bharat/IndicVoices", "usedBy": ["naamche-kriti-telephony", "ngo-nepali-asr-v3"] },
     { "name": "IndicVoices-R", "by": "AI4Bharat", "url": "https://huggingface.co/datasets/ai4bharat/indicvoices_r", "usedBy": ["ampixa-tiny-swar"] },
     { "name": "Nwāchā Munā", "by": "Kathmandu University ILPRL", "url": "https://huggingface.co/datasets/ilprl-docse/Nwacha_Muna_A_Newari_ASR_Dataset", "usedBy": ["ilprl-nwachamuna-asr"] },
@@ -89,7 +96,6 @@
     { "name": "LibriSpeech", "by": "Vassil Panayotov et al.", "url": "https://www.openslr.org/12/", "usedBy": ["ampixa-sanoasr"] }
   ],
   "tools": [
-    { "name": "Depth Anything V2 Small", "by": "Lihe Yang and co-authors", "url": "https://huggingface.co/depth-anything/Depth-Anything-V2-Small", "license": "Apache-2.0", "use": "Depth in the Poon Hill photograph" },
     { "name": "Plus Jakarta Sans", "by": "Tokotype", "url": "https://github.com/tokotype/PlusJakartaSans", "license": "OFL 1.1", "use": "Latin typeface" },
     { "name": "Mukta", "by": "Girish Dalvi, Ek Type", "url": "https://github.com/EkType/Mukta", "license": "OFL 1.1", "use": "Devanagari typeface" },
     { "name": "Noto Sans Limbu", "by": "The Noto Project Authors", "url": "https://github.com/notofonts/limbu", "license": "OFL 1.1", "use": "Limbu script" },

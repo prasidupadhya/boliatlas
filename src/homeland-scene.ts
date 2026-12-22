@@ -1,103 +1,38 @@
-/** The closing scene: a photograph of the Himalaya before sunrise, with one light on the hills per language. */
+/** The closing scene: the Annapurna range at this very minute in Nepal, with one light on the hills per language. */
+import { createHimalaya, type Place } from "./himalaya.js";
+import { atNepalMinutes, dayPart, heavensAt, nepalMinutes } from "./nepal-sky.js";
 
 export type Lamp = Readonly<{ id: string; share: number }>;
+/** The time the scene shows. It is live until someone picks another time. */
+export type Clock = Readonly<{ minutes: number; label: string; part: string; live: boolean }>;
 
 export type SceneParts = Readonly<{
   section: HTMLElement;
-  photo: HTMLImageElement;
   sky: HTMLCanvasElement;
   lights: HTMLCanvasElement;
 }>;
+export type SceneEvents = Readonly<{
+  onHover: (index: number | null, x: number, y: number) => void;
+  onClock: (clock: Clock) => void;
+  onLost: () => void;
+}>;
 
-/** Where the sun sits behind Machapuchare in each crop, in fractions of the picture. */
-const SUN = { wide: [0.789, 0.37], tall: [1.05, 0.34] } as const;
+/** Heights in kilometres between which the lights sit, where people farm and live. */
+const HILLS = { low: 0.9, high: 2.7 } as const;
+/** The scene opens this long before the current time and runs up to it. */
+const LEAD_IN = 100 * 60000;
+/** Pixels between the points at which the land is read to place the lights. */
+const SURVEY = 4;
 
-/** Slight overscan, so the depth shift never runs past the edge of the picture. Matches .homeland-photo. */
-const ZOOM = 1.03;
-const SHIFT = 0.016;
-/** Depth-map values between the snow peaks and the nearest trees, where people live. */
-const HILLS = { far: 25, near: 54 } as const;
-
-const VERTEX = `#version 300 es
-in vec2 corner; out vec2 at;
-void main(){ at = vec2(corner.x, -corner.y) * .5 + .5; gl_Position = vec4(corner, 0., 1.); }`;
-
-const FRAGMENT = `#version 300 es
-precision highp float;
-uniform sampler2D photo, depth;
-uniform vec2 offset, span, pointer, sun;
-uniform float seconds, dawn, aspect;
-in vec2 at; out vec4 color;
-float hash(vec2 p){ vec3 s = fract(p.xyx * .1031); s += dot(s, s.yzx + 33.33); return fract((s.x + s.y) * s.z); }
-float noise(vec2 p){
-  vec2 c = floor(p), w = smoothstep(0., 1., fract(p));
-  return mix(mix(hash(c), hash(c + vec2(1, 0)), w.x), mix(hash(c + vec2(0, 1)), hash(c + 1.), w.x), w.y);
-}
-float cloud(vec2 p){ return .52 * noise(p) + .27 * noise(p * 2.1 + 7.) + .14 * noise(p * 4.3 + 3.) + .07 * noise(p * 8.7); }
-void main(){
-  vec2 uv = offset + at * span;
-  float near = sqrt(texture(depth, uv).r);
-  near = sqrt(texture(depth, uv + pointer * near).r);
-  uv += pointer * near;
-  float far = texture(depth, uv).r;
-  vec3 view = texture(photo, uv).rgb;
-
-  // Sun rays behind the peak turn slowly through the open sky.
-  vec2 ray = (uv - sun) * vec2(aspect, 1.);
-  float open = (1. - smoothstep(.004, .02, far)) * smoothstep(.02, -.12, ray.y);
-  float beam = noise(vec2(atan(ray.x, -ray.y) * 4. + seconds * .04, seconds * .06)) - .5;
-  view *= 1. + open * beam * .15 * exp(-length(ray) * 1.2);
-
-  // Mist fills the valley between the far slopes and the near forest.
-  float between = smoothstep(.07, .12, far) * (1. - smoothstep(.2, .4, far));
-  vec2 drift = vec2(uv.x * aspect * 3.2 - seconds * .016, uv.y * 13.);
-  float bank = cloud(drift + 1.4 * cloud(drift * .6 + seconds * .012));
-  float low = smoothstep(.6, .84, uv.y) * smoothstep(.42, .8, bank) * .5;
-  float high = smoothstep(.4, .56, uv.y) * (1. - smoothstep(.56, .74, uv.y)) * smoothstep(.55, .9, bank) * .2;
-  view = mix(view, vec3(.44, .57, .7), between * (low + high));
-
-  view = mix(view * vec3(.26, .32, .5), view, dawn);
-  color = vec4(view + (hash(gl_FragCoord.xy) - .5) / 255., 1.);
-}`;
+type Spot = Readonly<{ place: Place | null; x: number; y: number; size: number; phase: number }>;
 
 function randomSource(seed: number): () => number {
   return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 }
 
-/** Draws the photograph with depth, mist and changing light. Returns null when WebGL 2 is missing. */
-function paintSky(canvas: HTMLCanvasElement, photo: TexImageSource, depth: TexImageSource) {
-  const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, preserveDrawingBuffer: true });
-  if (gl === null) return null;
-  const program = gl.createProgram();
-  for (const [kind, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
-    const shader = gl.createShader(kind)!;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-  gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const corner = gl.getAttribLocation(program, "corner");
-  gl.enableVertexAttribArray(corner);
-  gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
-  const at = (name: string) => gl.getUniformLocation(program, name);
-  const slots = {
-    offset: at("offset"), span: at("span"), pointer: at("pointer"), sun: at("sun"),
-    seconds: at("seconds"), dawn: at("dawn"), aspect: at("aspect"),
-  };
-  gl.uniform1i(at("depth"), 1);
-  for (const [unit, image] of [photo, depth].entries()) {
-    gl.activeTexture(gl.TEXTURE0 + unit);
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-  }
-  return { gl, slots };
+function clockLabel(minutes: number): string {
+  const hour = Math.floor(minutes / 60);
+  return `${hour % 12 || 12}:${String(Math.floor(minutes % 60)).padStart(2, "0")} ${hour < 12 ? "am" : "pm"}`;
 }
 
 /** A soft point of light, drawn once and reused for every lamp. */
@@ -112,30 +47,16 @@ function glow(stops: readonly (readonly [number, string])[]): HTMLCanvasElement 
   return canvas;
 }
 
+/** Resolves to null when the browser cannot draw the scene. */
 export async function mountHomeland(
-  { section, photo, sky, lights }: SceneParts,
+  { section, sky, lights }: SceneParts,
   lamps: readonly Lamp[],
   voiced: ReadonlySet<string>,
-  onHover: (index: number | null, x: number, y: number) => void,
+  { onHover, onClock, onLost }: SceneEvents,
 ) {
-  await photo.decode();
-  const crop = photo.currentSrc.includes("-tall.") ? "tall" : "wide";
-  const depthImage = new Image();
-  depthImage.src = `/images/poon-hill-${crop}-depth.webp`;
-  await depthImage.decode();
+  const himalaya = await createHimalaya(sky);
+  if (himalaya === null) return null;
 
-  const sun = SUN[crop];
-  const aspect = photo.naturalWidth / photo.naturalHeight;
-  const probe = document.createElement("canvas");
-  const columns = (probe.width = depthImage.naturalWidth);
-  const rows = (probe.height = depthImage.naturalHeight);
-  const reader = probe.getContext("2d", { willReadFrequently: true })!;
-  reader.drawImage(depthImage, 0, 0);
-  const pixels = reader.getImageData(0, 0, columns, rows).data;
-  const depthAt = (u: number, v: number): number =>
-    pixels[(Math.min(rows - 1, Math.floor(v * rows)) * columns + Math.min(columns - 1, Math.floor(u * columns))) * 4]!;
-
-  const surface = paintSky(sky, photo, depthImage);
   const pen = lights.getContext("2d")!;
   const warm = [
     glow([[0, "#fffaf0"], [0.05, "#ffe2a8"], [0.1, "#ffae4a99"], [0.2, "#ff8a2a3a"], [0.45, "#ff8a2a12"], [1, "#ff7a1a00"]]),
@@ -145,34 +66,52 @@ export async function mountHomeland(
 
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const level = new Float32Array(lamps.length);
-  const spots = lamps.map(() => ({ x: 0, y: 0, near: 0, size: 1, phase: 0 }));
-  let width = 0, height = 0, ratio = 1;
-  let offset = [0, 0] as [number, number], span = [1, 1] as [number, number];
+  let spots: readonly Spot[] = [];
+  let width = 0, height = 0, ratio = 1, quality = 1;
   let frame = 0, last = 0, seconds = 0, shown = 0;
+  let slowFrames = 0, slowTime = 0, tooSlow = false;
   let visible = false, active: number | null = null;
+  let chosen: number | null = null, moment = Date.now() - LEAD_IN, told = "";
   const pointer = { x: 0, y: 0 }, target = { x: 0, y: 0 };
+
+  /** One picture that changes with the minute, for people and devices that cannot take the motion. */
+  const calm = (): boolean => reduced.matches || tooSlow;
+  const goal = (): number => (chosen === null ? Date.now() : atNepalMinutes(new Date(), chosen).getTime());
+
+  function tell(): void {
+    const at = new Date(goal()), minutes = Math.floor(nepalMinutes(at));
+    const clock: Clock = { minutes, label: clockLabel(minutes), part: dayPart(heavensAt(at), minutes), live: chosen === null };
+    const text = Object.values(clock).join();
+    if (text === told) return;
+    told = text;
+    onClock(clock);
+  }
 
   /** Gathers the lamps in villages along the slopes that are in view, clear of the text. */
   function settle(): void {
     const random = randomSource(41);
     const bell = (): number => random() + random() + random() - 1.5;
+    const columns = Math.ceil(width / SURVEY), rows = Math.ceil(height / SURVEY);
+    himalaya!.look(0, 0);
+    pointer.x = pointer.y = 0;
+    const land = himalaya!.survey(columns, rows);
+    const placeAt = (x: number, y: number): Place | null => land[Math.floor((y / height) * rows) * columns + Math.floor((x / width) * columns)] ?? null;
     const frame = section.getBoundingClientRect();
-    const words = [...section.querySelectorAll("h2, a, p")].map((node) => {
+    const words = [...section.querySelectorAll("h2, a, p, label, input")].map((node) => {
       const box = node.getBoundingClientRect();
       return [box.left - frame.left - 14, box.top - frame.top - 12, box.right - frame.left + 14, box.bottom - frame.top + 12] as const;
     });
     const inhabited = (x: number, y: number): boolean => {
-      if (x < 12 || x > width - 12 || y > height * 0.93) return false;
+      if (x < 12 || x > width - 12 || y < 0 || y > height * 0.95) return false;
       if (words.some(([left, top, right, bottom]) => x > left && x < right && y > top && y < bottom)) return false;
-      const depth = depthAt(offset[0] + (x / width) * span[0], offset[1] + (y / height) * span[1]);
-      return depth >= HILLS.far && depth <= HILLS.near;
+      const place = placeAt(x, y);
+      return place !== null && place[1] > HILLS.low && place[1] < HILLS.high;
     };
     const reach = Math.sqrt(width * height) / 15;
     const villages: { x: number; y: number; slope: number; room: number }[] = [];
     for (let attempt = 0; attempt < 4000 && villages.length < 15; attempt++) {
       const x = random() * width, y = random() * height;
-      // Fewer villages high on the slopes.
-      if (!inhabited(x, y) || random() > (y / height) ** 2 * 1.5) continue;
+      if (!inhabited(x, y)) continue;
       if (villages.some((other) => Math.hypot(other.x - x, (other.y - y) * 1.8) < reach * 1.7)) continue;
       villages.push({ x, y, slope: (random() - 0.5) * 0.6, room: 0.45 + random() * 0.75 });
     }
@@ -194,45 +133,38 @@ export async function mountHomeland(
       const other = Math.floor(random() * (index + 1));
       [taken[index], taken[other]] = [taken[other]!, taken[index]!];
     }
-    taken.forEach(({ x, y }, index) => {
-      spots[index] = {
-        x,
-        y,
-        near: Math.sqrt(depthAt(offset[0] + (x / width) * span[0], offset[1] + (y / height) * span[1]) / 255),
-        size: (0.6 + 0.6 * (y / height)) * (0.72 + 1.3 * lamps[index]!.share ** 0.3),
-        phase: random() * 40,
-      };
+    spots = taken.map(({ x, y }, index) => {
+      const place = placeAt(x, y);
+      const away = place === null ? 12 : Math.hypot(place[0], place[2]);
+      return { place, x, y, size: (0.62 + 0.55 / (1 + away / 5)) * (0.72 + 1.3 * lamps[index]!.share ** 0.3), phase: random() * 40 };
     });
   }
 
-  const place = (index: number): [number, number] => {
-    const spot = spots[index]!;
-    return [
-      spot.x - (pointer.x * SHIFT * spot.near * width) / span[0],
-      spot.y - (pointer.y * SHIFT * spot.near * height) / span[1],
-    ];
+  /** A lamp stays on its slope when the camera moves. */
+  const position = ({ place, x, y }: Spot): readonly [number, number] => {
+    if (place === null) return [x, y];
+    const [across, down] = himalaya!.project(place);
+    return [across * width, down * height];
   };
 
-  function draw(): void {
-    const ease = reduced.matches ? 1 : 1 - (1 - Math.min(1, shown / 4.5)) ** 2;
-    if (surface !== null) {
-      const { gl, slots } = surface;
-      gl.uniform2f(slots.pointer, pointer.x * SHIFT, pointer.y * SHIFT);
-      gl.uniform1f(slots.seconds, seconds);
-      gl.uniform1f(slots.dawn, ease);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    }
+  function draw(passes = 1): void {
+    himalaya!.look(pointer.x, -pointer.y);
+    himalaya!.setTime(new Date(moment));
+    himalaya!.draw(seconds, passes);
+    drawLamps();
+  }
+
+  function drawLamps(): void {
+    const dark = himalaya!.darkness;
     pen.setTransform(ratio, 0, 0, ratio, 0, 0);
     pen.clearRect(0, 0, width, height);
-    pen.globalCompositeOperation = "lighter";
-    for (let index = 0; index < lamps.length; index++) {
-      const [x, y] = place(index);
-      const spot = spots[index]!;
+    spots.forEach((spot, index) => {
+      const [x, y] = position(spot);
       const lit = level[index]!;
       const focusScale = index === active ? 1.7 : 1;
       if (lit < 1) {
         const reach = 9 * spot.size * focusScale;
-        pen.globalAlpha = (index === active ? 1 : 0.62) * (1 - lit);
+        pen.globalAlpha = (index === active ? 1 : 0.62 + 0.3 * (1 - dark)) * (1 - lit);
         pen.drawImage(cold, x - reach, y - reach, reach * 2, reach * 2);
       }
       if (lit > 0) {
@@ -241,99 +173,117 @@ export async function mountHomeland(
         pen.globalAlpha = lit * flicker;
         pen.drawImage(warm[index % 3 === 0 ? 1 : 0]!, x - reach, y - reach, reach * 2, reach * 2);
       }
-    }
+    });
   }
 
   /** Lamps come on from the most to the least spoken language. */
   function light(elapsed: number): void {
     for (let index = 0; index < lamps.length; index++) {
-      const goal = voiced.has(lamps[index]!.id) ? 1 : 0;
-      if (reduced.matches) level[index] = goal;
-      else if (goal === 0 || shown > 0.7 + (index / lamps.length) * 5) {
-        level[index] = level[index]! + (goal - level[index]!) * (1 - Math.exp(-elapsed * 4));
+      const wanted = voiced.has(lamps[index]!.id) ? 1 : 0;
+      if (calm()) level[index] = wanted;
+      else if (wanted === 0 || shown > 0.7 + (index / lamps.length) * 5) {
+        level[index] = level[index]! + (wanted - level[index]!) * (1 - Math.exp(-elapsed * 4));
       }
     }
   }
 
+  /** Draws fewer pixels on a device that cannot keep up. */
+  function ease(took: number): void {
+    slowFrames++;
+    // The first frames after a change of size are always slow.
+    if (slowFrames > 3) slowTime += took;
+    if (slowFrames < 6 || slowTime < 900) return;
+    const average = slowTime / (slowFrames - 3);
+    slowFrames = slowTime = 0;
+    if (average < 45) return;
+    if (average > 250 || quality < 0.4) {
+      tooSlow = true;
+      quality = 0.6;
+      fit();
+      sync();
+    } else {
+      quality *= Math.max(0.5, Math.min(0.8, Math.sqrt(33 / average)));
+      fit();
+    }
+  }
+
   function animate(now: number): void {
-    const elapsed = Math.min((now - last) / 1000, 0.08);
+    frame = requestAnimationFrame(animate);
+    const took = now - last, wanted = goal(), away = wanted - moment;
+    const busy = Math.abs(away) > 2000 || Math.hypot(target.x - pointer.x, target.y - pointer.y) > 0.01;
+    // Clouds move slowly, so 30 frames a second are enough while nothing else changes.
+    if (!busy && took < 28) return;
     last = now;
+    ease(took);
+    const elapsed = Math.min(took / 1000, 0.08);
     seconds += elapsed;
-    if (visible) shown += elapsed;
+    shown += elapsed;
+    moment = Math.abs(away) < 1000 ? wanted : moment + away * (1 - Math.exp(-elapsed * 1.5));
     const follow = 1 - Math.exp(-elapsed * 3);
     pointer.x += (target.x - pointer.x) * follow;
     pointer.y += (target.y - pointer.y) * follow;
     light(elapsed);
-    draw();
-    frame = requestAnimationFrame(animate);
+    if (!tooSlow) draw();
   }
 
   function still(): void {
-    if (!reduced.matches || width === 0) return;
+    if (!calm() || width === 0) return;
     pointer.x = pointer.y = 0;
+    moment = goal();
     light(0);
-    draw();
+    draw(24);
   }
 
   function sync(): void {
     cancelAnimationFrame(frame);
-    if (reduced.matches) still();
+    last = performance.now();
+    slowFrames = slowTime = 0;
+    if (calm()) still();
     else if (visible && !document.hidden) frame = requestAnimationFrame(animate);
+  }
+
+  function fit(): void {
+    ratio = Math.min(devicePixelRatio, 2, Math.sqrt(2.6e6 / (width * height)));
+    lights.width = Math.round(width * ratio);
+    lights.height = Math.round(height * ratio);
+    const share = ratio * quality;
+    himalaya!.resize(Math.round(width * share), Math.round(height * share), share < 1.5 && quality === 1 ? 1.5 : 1.2);
   }
 
   function resize(): void {
     width = section.clientWidth;
     height = section.clientHeight;
     if (width === 0 || height === 0) return;
-    ratio = Math.min(devicePixelRatio, 2, Math.sqrt(3.6e6 / (width * height)));
-    for (const canvas of [sky, lights]) {
-      canvas.width = Math.round(width * ratio);
-      canvas.height = Math.round(height * ratio);
-    }
-    const shape = width / height;
-    const focus = getComputedStyle(photo).objectPosition.split(" ").map((part) => parseFloat(part) / 100);
-    span = [Math.min(1, shape / aspect) / ZOOM, Math.min(1, aspect / shape) / ZOOM];
-    offset = [0, 1].map((axis) => {
-      const cover = span[axis]! * ZOOM;
-      return (1 - cover) * focus[axis]! + (cover - span[axis]!) / 2;
-    }) as [number, number];
-    if (surface !== null) {
-      const { gl, slots } = surface;
-      gl.viewport(0, 0, sky.width, sky.height);
-      gl.uniform2f(slots.offset, ...offset);
-      gl.uniform2f(slots.span, ...span);
-      gl.uniform2f(slots.sun, sun[0], sun[1]);
-      gl.uniform1f(slots.aspect, aspect);
-    }
+    fit();
     settle();
     active = null;
     onHover(null, 0, 0);
-    draw();
-    still();
+    if (calm()) still();
+    else draw(12);
   }
 
   function nearest(event: MouseEvent): number | null {
-    if (event.target instanceof Element && event.target.closest("a, button, h2, p") !== null) return null;
+    if (event.target instanceof Element && event.target.closest("a, button, h2, p, label, input") !== null) return null;
     const box = section.getBoundingClientRect();
     const x = event.clientX - box.left, y = event.clientY - box.top;
     let best = 24, found: number | null = null;
-    for (let index = 0; index < spots.length; index++) {
-      const [left, top] = place(index);
+    spots.forEach((spot, index) => {
+      const [left, top] = position(spot);
       const distance = Math.hypot(left - x, top - y);
       if (distance < best) {
         best = distance;
         found = index;
       }
-    }
+    });
     return found;
   }
 
   function point(index: number | null): void {
     if (index === active) return;
     active = index;
-    const [x, y] = index === null ? [0, 0] : place(index);
+    const [x, y] = index === null ? [0, 0] : position(spots[index]!);
     onHover(index, x, y);
-    still();
+    if (calm()) drawLamps();
   }
 
   function move(event: PointerEvent): void {
@@ -348,16 +298,35 @@ export async function mountHomeland(
     target.x = target.y = 0;
     point(null);
   }
-  const lost = (): void => {
-    sky.hidden = true;
-  };
 
   const sizes = new ResizeObserver(resize);
   const watcher = new IntersectionObserver(([entry]) => {
     visible = entry?.isIntersecting ?? false;
-    last = performance.now();
     sync();
   }, { threshold: 0.2 });
+  const minute = setInterval(() => {
+    const before = told;
+    tell();
+    if (told !== before) still();
+  }, 2000);
+
+  function dispose(): void {
+    cancelAnimationFrame(frame);
+    clearInterval(minute);
+    sizes.disconnect();
+    watcher.disconnect();
+    section.removeEventListener("pointermove", move);
+    section.removeEventListener("pointerleave", leave);
+    sky.removeEventListener("webglcontextlost", lost);
+    reduced.removeEventListener("change", sync);
+    document.removeEventListener("visibilitychange", sync);
+    himalaya!.dispose();
+  }
+  function lost(): void {
+    dispose();
+    onLost();
+  }
+
   sizes.observe(section);
   watcher.observe(section);
   section.addEventListener("pointermove", move);
@@ -365,7 +334,7 @@ export async function mountHomeland(
   sky.addEventListener("webglcontextlost", lost);
   reduced.addEventListener("change", sync);
   document.addEventListener("visibilitychange", sync);
-  sky.hidden = surface === null;
+  tell();
   resize();
 
   return {
@@ -376,20 +345,18 @@ export async function mountHomeland(
       point(index);
       return index === null ? null : { index, again };
     },
-    update(next: ReadonlySet<string>): void {
-      voiced = next;
+    /** Shows another time of today, or the current time again. */
+    seek(minutes: number | null): void {
+      chosen = minutes;
+      tell();
       still();
     },
-    dispose(): void {
-      cancelAnimationFrame(frame);
-      sizes.disconnect();
-      watcher.disconnect();
-      section.removeEventListener("pointermove", move);
-      section.removeEventListener("pointerleave", leave);
-      sky.removeEventListener("webglcontextlost", lost);
-      reduced.removeEventListener("change", sync);
-      document.removeEventListener("visibilitychange", sync);
-      surface?.gl.getExtension("WEBGL_lose_context")?.loseContext();
+    update(next: ReadonlySet<string>): void {
+      voiced = next;
+      if (!calm()) return;
+      light(0);
+      drawLamps();
     },
+    dispose,
   };
 }

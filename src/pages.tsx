@@ -139,7 +139,7 @@ export function CreditsPage(props: { models: readonly VoiceModelEntry[]; credits
           page.
         </p>
         <nav class="credit-nav" aria-label="On this page">
-          <a href="#data">Census, map &amp; photo</a>
+          <a href="#data">Census, map &amp; mountains</a>
           <a href="#nepali-labs">Nepali labs</a>
           <a href="#global-open">Global open</a>
           <a href="#base-models">Base models</a>
@@ -148,7 +148,7 @@ export function CreditsPage(props: { models: readonly VoiceModelEntry[]; credits
         </nav>
       </div>
 
-      <Section id="data" title="Census, map & photo" note="Where the languages, shares, district borders and closing photograph come from.">
+      <Section id="data" title="Census, map & mountains" note="Where the languages, shares, district borders and closing scene come from.">
         <ul class="works">
           {credits.data.map((w) => (
             <Work key={w.name} name={w.name} by={w.by} url={w.url} license={w.license} note={w.use} />

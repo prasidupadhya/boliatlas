@@ -57,6 +57,11 @@ test("national map loads without overflow or unsolicited audio", async ({ page }
   await expect(homeland).toHaveAttribute("data-ready", "true", { timeout: 15000 });
   await checkScenePixels(page, "canvas.homeland-sky");
   await expect(homeland).toContainText("Each light is one of the 111 languages on this map.");
+  // Another time of day, then back to the clock in Nepal.
+  await page.getByLabel("Time of day in Nepal").fill("0");
+  await expect(homeland).toContainText("Machapuchare at 12:00 am in Nepal. Night.");
+  await homeland.getByRole("button", { name: "Now" }).click();
+  await expect(homeland.getByRole("button", { name: "Now" })).toBeHidden();
   await checkWidth(page);
   const fontBytes = await page.evaluate(() => (performance.getEntriesByType("resource") as PerformanceResourceTiming[])
     .filter(entry => new URL(entry.name).pathname.startsWith("/fonts/"))
@@ -74,7 +79,7 @@ async function checkScenePixels(page: Page, selector: string) {
   })).toBeGreaterThan(64);
 }
 
-test("without WebGL the photograph and the lights still show", async ({ page }) => {
+test("without WebGL a still of the mountains stands in", async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, {
       apply(original, canvas, args) {
@@ -84,13 +89,14 @@ test("without WebGL the photograph and the lights still show", async ({ page }) 
   });
   await page.goto("/");
   await page.locator(".homeland").scrollIntoViewIfNeeded();
-  await expect(page.locator(".homeland")).toHaveAttribute("data-ready", "true");
-  await expect(page.locator("canvas.homeland-sky")).toBeHidden();
-  expect(await page.locator(".homeland-photo").evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(900);
-  await checkScenePixels(page, "canvas.homeland-lights");
+  await expect(page.locator(".homeland")).toHaveAttribute("data-still", "true");
+  await expect(page.locator(".homeland")).toHaveCSS("background-image", /himalaya-still\.webp/);
+  expect((await page.request.get("/images/himalaya-still.webp")).ok()).toBe(true);
+  await expect(page.locator(".homeland")).not.toContainText("Each light");
 });
 
 test("a dark light names its language and opens the contribute dialog", async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const homeland = page.locator(".homeland");
   await homeland.scrollIntoViewIfNeeded();
@@ -98,8 +104,8 @@ test("a dark light names its language and opens the contribute dialog", async ({
   // Hovers over a grid of points until one is on a silent language, then selects it for real.
   const spot = await homeland.evaluate(async section => {
     const box = section.getBoundingClientRect();
-    for (let y = box.height * 0.45; y < box.height * 0.85; y += 14) {
-      for (let x = 20; x < box.width - 20; x += 14) {
+    for (let y = box.height * 0.66; y < box.height * 0.88; y += 18) {
+      for (let x = 20; x < box.width - 20; x += 24) {
         section.dispatchEvent(new PointerEvent("pointermove", { pointerType: "mouse", clientX: box.left + x, clientY: box.top + y, bubbles: true }));
         // Two frames: the tooltip is redrawn after the first.
         for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame);
@@ -433,8 +439,8 @@ test("dark room presents TTS and STT shelves with a modality-switching models di
   await expect(dialog.getByRole("button", { name: "STT (13)" })).toHaveAttribute("aria-pressed", "true");
   await expect(dialog.locator(".model-row")).toHaveCount(13);
   await expect(dialog.locator(".model-row").first()).toContainText("Shrota Tiny v9");
-  await dialog.getByRole("button", { name: "TTS (16)" }).click();
-  await expect(dialog.getByRole("button", { name: "TTS (16)" })).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByRole("button", { name: "TTS (15)" }).click();
+  await expect(dialog.getByRole("button", { name: "TTS (15)" })).toHaveAttribute("aria-pressed", "true");
   await expect(dialog.locator(".model-row").first()).toContainText("Sakhiya");
   await checkWidth(page);
   await page.keyboard.press("Escape");
