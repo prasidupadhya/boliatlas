@@ -88,13 +88,15 @@ export async function mountHomeland(
   }
 
   /** Gathers the lamps in villages along the slopes that are in view, clear of the text. */
-  function settle(): void {
+  async function settle(): Promise<void> {
     const random = randomSource(41);
     const bell = (): number => random() + random() + random() - 1.5;
     const columns = Math.ceil(width / SURVEY), rows = Math.ceil(height / SURVEY);
     himalaya!.look(0, 0);
     pointer.x = pointer.y = 0;
-    const land = himalaya!.survey(columns, rows);
+    const land = await himalaya!.survey(columns, rows);
+    // A later change of size has its own survey.
+    if (columns !== Math.ceil(width / SURVEY) || rows !== Math.ceil(height / SURVEY)) return;
     const placeAt = (x: number, y: number): Place | null => land[Math.floor((y / height) * rows) * columns + Math.floor((x / width) * columns)] ?? null;
     const frame = section.getBoundingClientRect();
     const words = [...section.querySelectorAll("h2, a, p, label, input")].map((node) => {
@@ -138,6 +140,7 @@ export async function mountHomeland(
       const away = place === null ? 12 : Math.hypot(place[0], place[2]);
       return { place, x, y, size: (0.62 + 0.55 / (1 + away / 5)) * (0.72 + 1.3 * lamps[index]!.share ** 0.3), phase: random() * 40 };
     });
+    if (calm()) drawLamps();
   }
 
   /** A lamp stays on its slope when the camera moves. */
@@ -255,7 +258,8 @@ export async function mountHomeland(
     height = section.clientHeight;
     if (width === 0 || height === 0) return;
     fit();
-    settle();
+    spots = [];
+    void settle();
     active = null;
     onHover(null, 0, 0);
     if (calm()) still();

@@ -90,9 +90,18 @@ float reach(vec3 p, vec3 to){
   open = min(open, smoothstep(rim - .02, rim + .05, to.y));
   return smoothstep(0., 1., open);
 }
+/** The height above which the light gets past the mountains, for clouds and fog in the air. */
+float litFrom(vec2 xz, vec3 to){
+  float high = 3. - to.y * 14., t = .15;
+  for (int i = 0; i < 48; i++) {
+    vec2 q = xz + to.xz * t; if (q.y < 0. || q.y > 41. || abs(q.x) > 1.6 + .66 * q.y) break;
+    high = max(high, ground(q) - to.y * t); t *= 1.12;
+  }
+  return high / 9.;
+}
 void main(){
   vec2 xz = landXz(at); vec3 p = vec3(xz.x, ground(xz) + .012, xz.y);
-  color = vec4(reach(p, sun), reach(p, moon), 0., 1.);
+  color = vec4(reach(p, sun), reach(p, moon), litFrom(xz, sun), litFrom(xz, moon));
 }`;
 
 /** The whole sky as a small picture: across is the compass, up is the height above the horizon. */
@@ -207,7 +216,7 @@ void main(){
   float isForest = wooded;
   land = mix(land, field, farmed); isForest *= 1. - farmed;
 
-  float bare = smoothstep(.95, 1.45, steep + rough * .8 + (h - 3.9) * .32) * smoothstep(2.9, 4.0, h);
+  float bare = smoothstep(1.05, 1.5, steep + rough * 1.1 + (h - 3.9) * .32) * smoothstep(3.45, 4.1, h + rough * .5);
   bare = max(bare, smoothstep(4.25, 4.75, h + rough * .5));
   land = mix(land, rock, bare); isForest *= 1. - bare;
 
@@ -227,33 +236,97 @@ void main(){
   shape = vec4(normalize(vec3(-tilt.x, 1., -tilt.y)).xz, away, clamp(s.z * dark * (1. + hollow * .25), .05, 1.) + (isForest > .5 ? 2. : 0.));
 }`;
 
-/** Clouds and valley fog, measured along each line of sight at low resolution and refined over time. */
-const CLOUD_SHAPE = `
-uniform sampler3D puff; uniform float seconds, fogginess, cloudiness;
-float layered(vec3 p){
-  return texture(puff, p).r * .5 + texture(puff, p * 2.03 + .3).r * .27 + texture(puff, p * 4.1 + .7).r * .15 + texture(puff, p * 8.3).r * .08;
+/** Noise that repeats without a seam. */
+const TILES = `
+uvec3 stir(uvec3 v){
+  v = v * 1664525u + 1013904223u;
+  v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u;
+  v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; return v;
 }
-float thickness(vec3 p, float land){
-  vec3 wind = vec3(seconds * .0034, 0., seconds * .0012);
-  float sum = 0.;
-  if (p.y < 2.1) {
-    float top = 1.42 + .28 * texture(puff, vec3(p.xz * .021, .2) + wind * .3).r;
-    float bank = smoothstep(.0, .22, top - p.y) * smoothstep(.36, .6, layered(vec3(p.x, p.y * 2.6, p.z) * .06 + wind * 1.4) + fogginess * .30 - .10);
-    sum += bank * fogginess * 3.2;
-  }
-  if (p.y > 2.8 && p.y < 5.6 && p.z > 4.) {
-    // Each bank has its own floor and height, so they never line up.
-    float where = texture(puff, vec3(p.xz * .013, .6) + wind * .5).r;
-    float low = 2.85 + where * .9, body = smoothstep(low, low + .18, p.y) * (1. - smoothstep(low + .35, low + 1.15, p.y)) * smoothstep(4., 11., p.z);
-    if (body > 0.) {
-      vec3 q = vec3(p.x, p.y * 1.4, p.z) * .036 + wind;
-      float n = layered(q) - (.775 - cloudiness * .24 - smoothstep(.45, .8, where) * .10);
-      // Fine curls eat into the edges.
-      n -= (texture(puff, q * 17. + wind * 3.).r * .6 + texture(puff, q * 37.).r * .4) * .075;
-      sum += smoothstep(.01, .13, n + .03 * body) * body * 6.;
-    }
+vec3 random3(vec3 cell, float period){ return vec3(stir(uvec3(mod(cell, period) + 7.)) >> 8u) / 16777216.; }
+float swirl(vec3 p, float period){
+  vec3 i = floor(p), f = p - i, u = f * f * f * (f * (f * 6. - 15.) + 10.); float sum = 0.;
+  for (int k = 0; k < 8; k++) {
+    vec3 o = vec3(k & 1, (k >> 1) & 1, k >> 2), w = mix(1. - u, u, o);
+    sum += dot(random3(i + o, period) * 2. - 1., f - o) * w.x * w.y * w.z;
   }
   return sum;
+}
+/** Round cells packed together: 1 at their middles, 0 where they meet. */
+float cells(vec3 p, float period){
+  vec3 i = floor(p), f = p - i; float near = 1.;
+  for (int x = -1; x < 2; x++) for (int y = -1; y < 2; y++) for (int z = -1; z < 2; z++) {
+    vec3 o = vec3(x, y, z), to = o + random3(i + o, period) - f; near = min(near, dot(to, to));
+  }
+  return 1. - sqrt(near);
+}
+float billows(vec3 p, float n){ return cells(p * n, n) * .625 + cells(p * n * 2., n * 2.) * .25 + cells(p * n * 4., n * 4.) * .125; }
+`;
+
+/** One slice of the cloud noise: red holds whole clouds, green the curls on their edges. */
+export const PUFFS = `${HEAD}${TILES}
+uniform float slice; in vec2 at; out vec4 color;
+void main(){
+  vec3 p = vec3(at, slice); float smoke = 0., size = 1., n = 3.;
+  for (int i = 0; i < 5; i++) { smoke += swirl(p * n, n) * size; n *= 2.; size *= .55; }
+  smoke = clamp(.5 + smoke * .75, 0., 1.);
+  float round0 = billows(p, 4.);
+  color = vec4(clamp((smoke * .45 + round0 * .75) - .12, 0., 1.), billows(p + .37, 5.), 0., 1.);
+}`;
+
+/** High ice cloud: fine fibres drawn out along a turning wind, as falling ice crystals are. */
+export const FIBRES = `${HEAD}${TILES}
+in vec2 at; out vec4 color;
+float soft(vec2 p, float n, float seed){ return swirl(vec3(p * n, seed), n) * .5 + .5; }
+float swell(vec2 p){ return soft(p, 2., .5) * .6 + soft(p, 4., 1.5) * .3 + soft(p, 8., 2.5) * .1 + soft(p, 21., 3.5) * .022; }
+void main(){
+  vec2 q = at; float fine = 0., bulk = 0., all = 0.;
+  for (int i = 0; i < 72; i++) {
+    float e = .004; vec2 turn = vec2(swell(q + vec2(0., e)) - swell(q - vec2(0., e)), swell(q - vec2(e, 0.)) - swell(q + vec2(e, 0.))) / (2. * e);
+    vec2 way = normalize(vec2(1., .15) + turn * .85);
+    q -= way * .0021; float w = 1. - float(i) / 72.; w *= w;
+    fine += w * (random3(vec3(floor(q * 420.), 3.), 420.).x * .5 + random3(vec3(floor(q * 170.), 5.), 170.).x * .5);
+    bulk += w * (soft(q, 4., .3) * .42 + soft(q, 9., 1.3) * .28 + soft(q, 23., 2.3) * .18 + soft(q, 61., 3.3) * .12); all += w;
+  }
+  fine = clamp((fine / all - .5) * 1.7 + .5, 0., 1.); bulk /= all;
+  color = vec4(smoothstep(.40, .72, bulk + (fine - .5) * .14) * (.35 + .65 * soft(q, 34., 4.3)) * (.7 + .3 * fine), 0., 0., 1.);
+}`;
+
+/** Clouds that gather on the slopes, and fog on the valley floor. */
+const CLOUD_SHAPE = `
+uniform sampler3D puff; uniform vec2 drift; uniform float seconds, fogginess, cloudiness;
+const float FLOOR = 3.02, ROOF = 5.9, FOG = 1.78;
+float over(float v, float low, float high){ return clamp((v - low) / (high - low), 0., 1.); }
+/** Density from 0 to 1. Fine work is skipped where it would not be seen. */
+float cloudy(vec3 p, bool fine){
+  if (p.y < FLOOR || p.y > ROOF) return 0.;
+  vec2 w = p.xz - drift;
+  float where = textureLod(puff, vec3(w * .017, .37), 1.).r;
+  // Warm air climbs the slopes, so clouds form against them first.
+  float land = ground(p.xz), lean = smoothstep(2.3, 3.4, land) * (1. - smoothstep(4.6, 5.6, land));
+  float much = clamp(cloudiness * (.62 + .55 * lean) + (where - .52) * 1.45, 0., 1.) * smoothstep(6.5, 11., p.z);
+  if (much <= .01) return 0.;
+  float start = FLOOR + .5 * where, high = (p.y - start) / (.55 + 1.9 * much);
+  if (high <= 0. || high >= 1.) return 0.;
+  float body = smoothstep(0., .10, high) * (1. - high * high);
+  vec3 q = vec3(w.x, p.y, w.y);
+  // How far inside the cloud this point is. Towers narrow as they rise.
+  float n = textureLod(puff, q * .19, 0.).r * .60 + textureLod(puff, q * .47 + .3, 0.).r * .27 + textureLod(puff, q * 1.13 + .6, 0.).r * .13;
+  float deep = n - mix(.80, .24, much) - (1. - body) * .36;
+  if (deep <= 0. || !fine) return smoothstep(0., .16, deep);
+  // Curls bite into the edges: rounded on top, ragged underneath where the cloud dissolves.
+  vec3 rise = vec3(0., seconds * .0016, 0.);
+  float curl = textureLod(puff, q * .62 - rise, 0.).g * .52 + textureLod(puff, q * 1.7 - rise * 2. + .4, 0.).g * .32 + textureLod(puff, q * 4.3 - rise * 3., 0.).g * .16;
+  curl = smoothstep(.30, .74, curl); curl = mix(1. - curl, curl, smoothstep(.05, .25, high));
+  // Thin parts are soft and torn; thick ones are firm.
+  float full = smoothstep(.34, .66, much), firm = smoothstep(.04, .30, deep) * full;
+  return smoothstep(0., mix(.20, .08, firm), deep - (1. - curl) * mix(.42, .15, firm)) * mix(.10, 1., max(firm, full * .55));
+}
+float foggy(vec3 p){
+  if (p.y > FOG || p.y < .3) return 0.;
+  vec2 w = p.xz - drift * .35;
+  float top = 1.36 + .36 * textureLod(puff, vec3(w * .06, .2), 0.).r + .07 * textureLod(puff, vec3(w * .45, seconds * .0012), 0.).r;
+  return smoothstep(.0, .13, top - p.y) * smoothstep(.0, .35, fogginess - .55 * textureLod(puff, vec3(w * .035, .7), 0.).r) * fogginess;
 }
 `;
 
@@ -273,47 +346,95 @@ vec3 clarity(float from, float to, float away){
 }
 `;
 
-export const CLOUDS = `${HEAD}${LAND}${NOISE}${CLOUD_SHAPE}${LIGHT}
-uniform sampler2D shape, before; uniform vec3 eye, sun, moon; uniform mat3 aim; uniform vec2 lens; uniform float turn, fresh, carry;
-in vec2 at; out vec4 color;
+/** Clouds along each line of sight. One pixel in four is measured in each frame; GATHER joins them up. */
+export const CLOUDS = `${HEAD}${LAND}${CLOUD_SHAPE}${LIGHT}
+uniform sampler2D shape, shadows; uniform vec3 eye, sun, moon; uniform mat3 aim; uniform vec2 lens, cell, whole; uniform float turn;
+layout(location = 0) out vec4 color;
+layout(location = 1) out vec4 where;
 float phase(float mu, float g){ return .0796 * (1. - g*g) / pow(1. + g*g - 2.*g*mu, 1.5); }
+/** Light that reaches a point through the cloud, counting light that bounces many times. */
+float soaked(float depth, float mu){
+  float sum = 0., gain = 1., reach = 1., g = .72;
+  for (int i = 0; i < 4; i++) { sum += gain * (phase(mu, g) * .7 + phase(mu, -g * .35) * .3) * exp(-depth * reach); gain *= .78; reach *= .30; g *= .5; }
+  return sum * 1.12;
+}
 void main(){
-  vec3 d = normalize(aim * vec3((at * 2. - 1.) * lens, 1.));
-  float solid = texture(shape, at).z; float end = solid > 0. ? solid : 46.;
-  vec4 old = texture(before, at) * vec4(vec3(carry), 1.); // carry: the light has changed since the last frame
-  float t = 1.2, mist = fract(hash(gl_FragCoord.xy) + turn * .618034);
-  vec3 sum = vec3(0.); float left = 1.;
-  vec3 ambient = glowAll();
+  vec2 pixel = floor(gl_FragCoord.xy) * 2. + cell + .5, uv = pixel / whole;
+  vec3 d = normalize(aim * vec3((uv * 2. - 1.) * lens, 1.));
+  float solid = texture(shape, uv).z, end = solid > 0. ? solid : 34.;
+  bool up = d.y > 0.; float t, stop;
+  if (up) { t = max(5., (FLOOR - eye.y) / max(d.y, 1e-4)); stop = min(end, (ROOF - eye.y) / max(d.y, 1e-4)); }
+  else { t = (FOG - eye.y) / min(d.y, -1e-4); stop = min(end, 34.); }
+  color = vec4(0.); where = vec4(0., solid, 0., 1.);
+  if (t >= stop || (up ? cloudiness : fogginess) <= 0.) return;
+  float mist = fract(52.9829189 * fract(dot(pixel, vec2(.06711056, .00583715))) + turn * .618034);
+  vec3 sum = vec3(0.), sky = glowAll(); float left = 1., far = 0., weight = 0.;
   float muSun = dot(d, sun), muMoon = dot(d, moon);
-  float glowSun = phase(muSun, .62) * .6 + phase(muSun, -.18) * .5, glowMoon = phase(muMoon, .62) * .6 + phase(muMoon, -.18) * .5;
-  for (int i = 0; i < 46; i++) {
-    float step = .16 + t * .033; vec3 p = eye + d * (t + step * mist);
-    p.y += dot(p.xz, p.xz) / (2. * 6371.) * .87;
-    if (t + step * mist > end || left < .02) break;
-    t += step;
-    if (p.y > 5.6 && d.y > 0.) break;
-    float land = ground(p.xz), dense = thickness(p, land);
-    if (dense <= .003) continue;
-    float shadeSun = 0., shadeMoon = 0.;
-    for (int j = 1; j <= 3; j++) {
-      float r = .14 * float(j * j);
-      if (sun.y > -.06) shadeSun += thickness(p + sun * r, land) * r * .9; else shadeMoon += thickness(p + moon * r, land) * r * .9;
+  bool day = sun.y > -.07;
+  vec3 to = day ? sun : moon; float mu = day ? muSun : muMoon;
+  // Long strides through clear air, short ones inside a cloud.
+  float stride = up ? .30 : .10, small = up ? .058 : .05; bool inside = false; int clearFor = 0;
+  t += (inside ? small : stride) * mist;
+  for (int i = 0; i < 110; i++) {
+    if (t > stop || left < .015) break;
+    vec3 p = eye + d * t; p.y += dot(p.xz, p.xz) / (2. * 6371.) * .87;
+    float grown = small * (.55 + t * .045);
+    if (!inside) {
+      float hint = up ? cloudy(p, false) : foggy(p);
+      if (hint > 0.) { inside = true; clearFor = 0; t = max(t - stride * .9 + grown * mist, 0.); }
+      else t += stride;
+      continue;
     }
-    vec3 light = beam(p.y, 0.) * glowSun * (exp(-shadeSun) + .32 * exp(-shadeSun * .22)) * 2.6
-      + beam(p.y, 1.) * glowMoon * (exp(-shadeMoon) + .32 * exp(-shadeMoon * .22)) * 2.6
-      + ambient * (.55 + .45 * smoothstep(1.2, 4.8, p.y)) * 1.15;
+    float dense = up ? cloudy(p, true) : foggy(p) * .22;
+    if (dense <= .002) { if (++clearFor > 7) { inside = false; } t += grown; continue; }
+    clearFor = 0;
+    float depth = 0.;
+    if (up) for (int j = 0; j < 5; j++) { float r = .045 * pow(1.9, float(j)); depth += cloudy(p + to * r * 1.3, j < 2) * r * 26.; }
+    else depth = max(0., FOG - .2 - p.y) / max(to.y, .12) * 1.6;
+    vec2 open = texture(shadows, landUv(p.xz)).ba * 9.;
+    float lit = smoothstep(-.10, .12, p.y - (day ? open.x : open.y));
+    vec3 light = beam(p.y, day ? 0. : 1.) * soaked(depth, mu) * lit;
+    float high = up ? smoothstep(FLOOR, ROOF - 1.2, p.y) : smoothstep(.7, FOG, p.y);
+    light += sky * mix(.42, .95, high) * (.62 + .38 * exp(-depth * .3));
     vec3 clear = clarity(eye.y, p.y, t);
-    vec3 far = normalize(vec3(d.x, max(d.y, .03), d.z));
-    light = light * clear + skyward(far) * (1. - clear);
-    float stop = exp(-dense * step * 1.25);
-    sum += light * left * (1. - stop); left *= stop;
+    light = light * clear + skyward(normalize(vec3(d.x, max(d.y, .03), d.z))) * (1. - clear);
+    float pass = exp(-dense * grown * 26.), gain = left * (1. - pass);
+    sum += light * gain; far += t * gain; weight += gain; left *= pass; t += grown;
   }
-  color = mix(old, vec4(sum, 1. - left), fresh);
+  color = vec4(sum, 1. - left); where.x = weight > 0. ? far / weight : 0.;
+}`;
+
+/** Joins the new measurements with the earlier ones, which are first moved to where the clouds are now. */
+export const GATHER = `${HEAD}
+uniform sampler2D now, nowWhere, before, beforeWhere, shape; uniform vec3 eye, eyeBefore; uniform mat3 aim; uniform vec2 lens, cell, blown; uniform float fresh, carry, rush;
+in vec2 at; layout(location = 0) out vec4 color; layout(location = 1) out vec4 where;
+void main(){
+  ivec2 pixel = ivec2(gl_FragCoord.xy), mine = pixel / 2, last = textureSize(now, 0) - 1;
+  bool turnNow = pixel.x % 2 == int(cell.x) && pixel.y % 2 == int(cell.y);
+  float solid = texture(shape, at).z;
+  vec4 low = vec4(1e9), high = vec4(0.), filled = vec4(0.); float all = 1e-5, far = 0., some = 0.;
+  for (int x = -1; x < 2; x++) for (int y = -1; y < 2; y++) {
+    ivec2 q = clamp(mine + ivec2(x, y), ivec2(0), last); vec4 c = texelFetch(now, q, 0); vec2 w = texelFetch(nowWhere, q, 0).xy;
+    float same = exp(-abs((w.y > 0. ? w.y : 60.) - (solid > 0. ? solid : 60.)) * 1.5) + 1e-4;
+    vec2 off = (vec2(q) * 2. + cell - vec2(pixel)) * .5; float k = same * exp(-dot(off, off) * 1.6);
+    filled += c * k; all += k; if (same > .02) { low = min(low, c); high = max(high, c); }
+    if (w.x > 0.) { far += w.x * k; some += k; }
+  }
+  filled /= all; far = some > 0. ? far / some : 14.;
+  vec3 d = normalize(aim * vec3((at * 2. - 1.) * lens, 1.)), v = transpose(aim) * (eye + d * far - vec3(blown.x, 0., blown.y) - eyeBefore);
+  vec2 uv = v.xy / v.z / lens * .5 + .5;
+  float solidBefore = texture(beforeWhere, uv).y;
+  bool lost = any(notEqual(clamp(uv, 0., 1.), uv)) || abs((solidBefore > 0. ? solidBefore : 60.) - (solid > 0. ? solid : 60.)) > .08 * (solid > 0. ? solid : 60.) || fresh >= 1.;
+  vec4 old = texture(before, uv) * vec4(vec3(carry), 1.), room = (high - low) * .25 + .004;
+  if (high.a >= low.a) old = clamp(old, low - room * vec4(vec3(high.rgb), 1.), high + room * vec4(vec3(high.rgb), 1.));
+  // While the hours race past, smooth new readings matter more than fine detail.
+  color = lost ? filled : mix(turnNow ? mix(old, texelFetch(now, mine, 0), fresh) : old, filled, rush);
+  where = vec4(far, solid, 0., 1.);
 }`;
 
 /** Puts it together: sky, land in its light, air, clouds, and the eye's adjustment to the dark. */
 export const PICTURE = `${HEAD}${LAND}${NOISE}${CLOUD_SHAPE}${LIGHT}
-uniform sampler2D cover, shape, shadows, clouds; uniform vec3 eye, sun, moon; uniform mat3 aim; uniform vec2 lens; uniform float exposure, moonlit, night; uniform vec3 pole, core;
+uniform sampler2D cover, shape, shadows, clouds, fibres; uniform float iciness; uniform vec3 eye, sun, moon; uniform mat3 aim; uniform vec2 lens; uniform float exposure, moonlit, night; uniform vec3 pole, core;
 in vec2 at; out vec4 color;
 vec3 film(vec3 x){ return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
 vec4 cloudAt(float solid){
@@ -333,14 +454,14 @@ void main(){
   if (s.z <= 0.) {
     light = skyward(d);
     // Thin ice cloud far above the peaks, the first to catch the light and the last to lose it.
-    if (d.y > .02) {
-      vec2 q = d.xz / (d.y + .10) * 1.5 + vec2(seconds * .0022, 0.);
-      q = mat2(.88, .47, -.47, .88) * q; q += (vec2(noise(q * .7), noise(q * .7 + 31.)) - .5) * .35;
-      float comb = noise(q * vec2(.5, .9) + 4.) * .36 + noise(q * vec2(1.1, 2.9)) * .25 + noise(q * vec2(2.1, 8.) + 8.) * .21 + noise(q * vec2(4.4, 21.)) * .18;
-      comb *= .66 + .5 * noise(q * .4 + 11.);
-      float veil = smoothstep(.56, 1.02, comb) * smoothstep(.02, .24, d.y) * mix(.62, .05, night);
-      vec3 shine = (beam(9., 0.) * (.12 + .12 * pow(max(dot(d, sun), 0.), 4.)) + beam(9., 1.) * .05) + glowAll() * .55;
-      light = mix(light, shine, veil);
+    if (d.y > .01) {
+      vec2 q = d.xz / (d.y + .09); vec2 blow = drift * .0016;
+      float veil = texture(fibres, mat2(.62, .78, -.78, .62) * q * .115 - blow).r;
+      float second = texture(fibres, mat2(.80, .60, -.60, .80) * q * .21 - blow * 1.5 + .43).r;
+      float room = smoothstep(.20, .62, noise(q * .42 - blow * 4. + 3.) * .65 + noise(q * 1.1 + 8.) * .35 + iciness * .5 - .25);
+      veil = (veil * .8 + second * .45 * room) * room * smoothstep(.01, .16, d.y) * mix(.85, .12, night);
+      vec3 shine = beam(9., 0.) * (.10 + .16 * pow(max(dot(d, sun), 0.), 4.)) + beam(9., 1.) * .05 + glowAll() * .6;
+      light = mix(light, shine, clamp(veil, 0., .85));
     }
     if (night > 0.) {
       // The Milky Way lies along its true plane, brighter towards its centre and split by dust.
@@ -360,7 +481,7 @@ void main(){
     vec3 p = eye + d * s.z; p.y += dot(p.xz, p.xz) / (2. * 6371.) * .87;
     vec2 open = texture(shadows, landUv(p.xz)).rg;
     float cover3 = 1.;
-    if (cloudiness > 0. && sun.y > .02) { vec3 up = p + sun * max(0., (3.75 - p.y) / max(sun.y, .15)); cover3 = exp(-thickness(up, -9.) * .32); }
+    if (cloudiness > 0. && sun.y > .02) { vec3 up = p + sun * max(0., (3.75 - p.y) / max(sun.y, .15)); cover3 = mix(1., .38, smoothstep(0., .35, cloudy(up, false))); }
     float wrap = mix(tree ? .22 : .0, .12, snow);
     float toSun = max(0., (dot(n, sun) + wrap) / (1. + wrap)), toMoon = max(0., (dot(n, moon) + wrap) / (1. + wrap));
     vec3 day = beam(p.y, 0.) * open.r * cover3, dim = beam(p.y, 1.) * open.g;

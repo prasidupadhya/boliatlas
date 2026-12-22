@@ -2566,7 +2566,7 @@ button.hero-stat:hover {
   z-index: -1;
   background:
     radial-gradient(ellipse 72% 58% at 14% 18%, rgba(3, 20, 46, 0.64), rgba(3, 20, 46, 0.58) 50%, transparent),
-    linear-gradient(transparent 76%, rgba(3, 14, 30, 0.62) 94%);
+    linear-gradient(transparent 72%, rgba(3, 14, 30, 0.64) 92%);
   pointer-events: none;
 }
 .homeland-text {
