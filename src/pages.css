@@ -8,6 +8,9 @@
 .page main {
   flex: 1;
 }
+.page .topbar-inner {
+  min-height: 60px;
+}
 .page .toplinks {
   display: flex;
 }
@@ -499,14 +502,15 @@
 }
 @supports (animation-timeline: scroll()) {
   .page .scroll-top {
-    animation: near-end linear both;
+    animation: scrolled linear both;
     animation-timeline: scroll(root);
-    animation-range: calc(100% - 700px) calc(100% - 500px);
+    animation-range: 30px 70px;
   }
 }
-@keyframes near-end {
+@keyframes scrolled {
   from {
     opacity: 0;
     visibility: hidden;
+    transform: translateY(10px) scale(0.92);
   }
 }

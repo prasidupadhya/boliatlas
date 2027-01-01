@@ -71,6 +71,10 @@ renderKeyboardsCard(keyboards, dist);
 const national = computeNationalCoverage(atlas, "nepal_lab");
 const covered = getVerifiedLanguageSet(atlas.models, "nepal_lab");
 const languages = buildLanguageLookup(atlas.languages);
+/** Fetches a page while its link is being pointed at or pressed, so the change to it starts at once. */
+const nextPage = `<script type="speculationrules">${JSON.stringify({ prefetch: [{ urls: ["/", "/keyboards", "/credits"], eagerness: "moderate" }] })}</script>`;
+/** Turns on the fade between pages. It is in the page because browsers skip the fade if this arrives late, in a stylesheet. */
+const fade = "<style>@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>";
 interface PageMeta { title: string; description: string; canonical: string; image: string; head: string; body: string }
 
 function document(page: PageMeta): string {
@@ -81,7 +85,7 @@ function document(page: PageMeta): string {
 <meta property="og:type" content="website"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}">
 <meta property="og:url" content="${page.canonical}"><meta property="og:image" content="${page.image}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${description}"><meta name="twitter:image" content="${page.image}">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=${faviconHash}"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=${faviconHash}"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=${faviconHash}"><link rel="stylesheet" href="/assets/${basename(style.path)}">${page.head}${beacon}</head>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=${faviconHash}"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=${faviconHash}"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=${faviconHash}">${fade}<link rel="preload" href="/fonts/sans.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/${basename(style.path)}">${page.head}${nextPage}${beacon}</head>
 <body>${page.body}</body></html>`;
 }
 
@@ -108,7 +112,7 @@ for (const district of [null, ...atlas.districts]) {
   const markup = render(h(App, { atlas, map, initialDistrictSlug: slug, siteUrl }));
   const html = document({
     title, description, canonical, image,
-    head: `<script type="module" src="/assets/${basename(script.path)}"></script>`,
+    head: `<script type="module" src="/assets/${basename(script.path)}"></script><link rel="prefetch" href="/assets/${basename(pagesStyle.path)}" as="style">`,
     body: `<div id="app" data-district-slug="${slug ?? ""}" data-site-url="${siteUrl}">${markup}</div>`,
   });
   const directory = resolve(dist, slug ?? "");

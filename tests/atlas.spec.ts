@@ -458,10 +458,12 @@ test("dark room presents TTS and STT shelves with a modality-switching models di
   await expect(dialog).toHaveCount(0);
 });
 
-test("scroll-top arrow appears only at sources and keeps the selected district", async ({ page }) => {
+test("scroll-top arrow appears once the nav bar is gone and keeps the selected district", async ({ page }) => {
   await page.goto("/siraha");
   const arrow = page.locator(".scroll-top");
   await expect(arrow).not.toHaveClass(/is-visible/);
+  await page.evaluate(() => window.scrollTo(0, 80));
+  await expect(arrow).toHaveClass(/is-visible/);
   await page.locator("#sources").scrollIntoViewIfNeeded();
   await expect(arrow).toHaveClass(/is-visible/);
   await expect(page.getByRole("button", { name: /Back to top/ })).toHaveCount(0);
@@ -471,14 +473,43 @@ test("scroll-top arrow appears only at sources and keeps the selected district",
   await expect(arrow).not.toHaveClass(/is-visible/);
 });
 
-test("the credits page has a working scroll-top arrow", async ({ page }) => {
-  await page.goto("/credits");
-  const arrow = page.getByRole("link", { name: "Scroll back to top" });
-  await expect(arrow).toBeHidden();
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await expect(arrow).toBeVisible();
-  await arrow.click();
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+for (const path of ["/credits", "/keyboards"]) {
+  test(`${path} has a scroll-top arrow once the nav bar is gone`, async ({ page }) => {
+    await page.goto(path);
+    const arrow = page.getByRole("link", { name: "Scroll back to top" });
+    await expect(arrow).toBeHidden();
+    for (const y of [80, 1e6]) {
+      await page.evaluate(top => window.scrollTo(0, top), y);
+      await expect(arrow).toBeVisible();
+      await expect(arrow).toHaveCSS("opacity", "1");
+    }
+    await arrow.click();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  });
+}
+
+test("moving between pages fades over, and the bar keeps its height", async ({ page }) => {
+  await page.addInitScript(() => addEventListener("pagereveal", event => {
+    document.documentElement.dataset["faded"] = String((event as Event & { viewTransition: unknown }).viewTransition !== null);
+  }));
+  await page.goto("/");
+  const height = () => page.locator(".topbar").evaluate(el => el.getBoundingClientRect().height);
+  const atlasBar = await height();
+  for (const [link, path] of [[".keyboards-link", "/keyboards"], ['.toplinks a[href="/credits"]', "/credits"], ['.toplinks a[href="/"]', "/"]] as const) {
+    await page.locator(link).click();
+    await expect(page).toHaveURL(path);
+    await expect(page.locator("html")).toHaveAttribute("data-faded", "true");
+    expect(await height()).toBe(atlasBar);
+  }
+});
+
+test("links to other sites open in a new tab", async ({ page }) => {
+  for (const path of ["/", "/siraha", "/credits", "/keyboards", "/404.html"]) {
+    await page.goto(path);
+    const links = await page.locator('a[href^="http"]').evaluateAll(all => all.map(a => [a.getAttribute("href"), a.getAttribute("target"), a.getAttribute("rel")]));
+    expect(links.length).toBeGreaterThan(0);
+    for (const [href, target, rel] of links) expect([href, target, rel]).toEqual([href, "_blank", "noopener"]);
+  }
 });
 
 test("reloading a district route and clicking the BoliAtlas header resets URL, title, canonical, and page copy", async ({ page }) => {
@@ -571,7 +602,7 @@ test("the credits page names and links every model, lab, dataset and tool", asyn
   await page.getByRole("link", { name: "All sources & credits" }).click();
   await expect(page).toHaveURL(/\/credits$/);
   await expect(page).toHaveTitle("Sources & credits · BoliAtlas");
-  await expect(page.locator("script")).toHaveCount(0);
+  await expect(page.locator('script:not([type="speculationrules"])')).toHaveCount(0);
   const hrefs = new Set(await page.locator("main a").evaluateAll(links => links.map(a => a.getAttribute("href"))));
   for (const m of models) {
     expect(hrefs).toContain(m.modelUrl);
@@ -591,7 +622,6 @@ test("the keyboards page shows every keyboard with its picture and links", async
   await page.getByRole("link", { name: "Keyboards", exact: true }).click();
   await expect(page).toHaveURL(/\/keyboards$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Keyboards for Nepal’s languages");
-  await expect(page.locator("script")).toHaveCount(0);
   await expect(page.locator(".kb")).toHaveCount(keyboards.length);
   const hrefs = new Set(await page.locator(".kb a").evaluateAll(links => links.map(a => a.getAttribute("href"))));
   for (const k of keyboards) for (const link of k.links) expect(hrefs).toContain(link.url);
@@ -620,6 +650,24 @@ test("the device filter keeps only keyboards for that device", async ({ page }) 
   }
   await page.getByRole("radio", { name: "All devices" }).check();
   await expect(page.locator(".kb:visible")).toHaveCount(keyboardData.keyboards.length);
+});
+
+test("a new device goes back to the first keyboard", async ({ page }) => {
+  await page.goto("/keyboards");
+  const first = page.locator(".kb-section").first();
+  const top = () => first.evaluate(el => Math.round(el.getBoundingClientRect().top));
+  const before = await page.evaluate(() => window.scrollY);
+  await page.getByRole("radio", { name: "Mac", exact: true }).check();
+  expect(await page.evaluate(() => window.scrollY)).toBe(before);
+  const row = first.locator(".kb-grid");
+  await row.evaluate(el => el.scrollTo({ left: 600, behavior: "instant" }));
+  await page.locator(".kb-section").nth(3).evaluate(el => el.scrollIntoView({ behavior: "instant" }));
+  expect(await top()).toBeLessThan(0);
+  await page.getByRole("radio", { name: "Android", exact: true }).check();
+  const filter = await page.locator(".device-filter").evaluate(el => Math.round(el.getBoundingClientRect().bottom));
+  expect(Math.abs(await top() - filter)).toBeLessThanOrEqual(4);
+  expect(await row.evaluate(el => el.scrollLeft)).toBe(0);
+  await expect(first.locator(".kb:visible").first()).toBeInViewport();
 });
 
 test("missing pages, sitemap and robots are built", async ({ page, request }) => {

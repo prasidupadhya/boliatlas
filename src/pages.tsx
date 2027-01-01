@@ -1,4 +1,4 @@
-/** Static pages rendered at build time. They ship no JavaScript. */
+/** Static pages rendered at build time. They ship no JavaScript, apart from the keyboards page's device filter. */
 import type { ComponentChildren, JSX } from "preact";
 import type { Credits } from "../scripts/compile-credits.js";
 import { formatDay, latestCheck, REPO_URL } from "./site.js";
@@ -10,6 +10,11 @@ const NAV = [
   ["/credits", "Sources"],
   [REPO_URL, "GitHub"],
 ] as const;
+
+/** A link to another site. It opens in a new tab, so this page stays open. */
+export function Out(props: JSX.IntrinsicElements["a"]): JSX.Element {
+  return <a target="_blank" rel="noopener" {...props} />;
+}
 
 export function Page(props: { children: ComponentChildren; foot?: ComponentChildren; current?: string }): JSX.Element {
   return (
@@ -26,11 +31,17 @@ export function Page(props: { children: ComponentChildren; foot?: ComponentChild
             </span>
           </a>
           <nav class="toplinks" aria-label="Site">
-            {NAV.map(([href, label]) => (
-              <a key={href} href={href} aria-current={href === props.current ? "page" : undefined}>
-                {label}
-              </a>
-            ))}
+            {NAV.map(([href, label]) =>
+              href === REPO_URL ? (
+                <Out key={href} href={href}>
+                  {label}
+                </Out>
+              ) : (
+                <a key={href} href={href} aria-current={href === props.current ? "page" : undefined}>
+                  {label}
+                </a>
+              ),
+            )}
           </nav>
         </div>
       </header>
@@ -76,9 +87,9 @@ export function ScrollTop(): JSX.Element {
 function Work(props: { name: string; by: string; url: string; note: string; license?: string }): JSX.Element {
   return (
     <li class="work">
-      <a class="work-name" href={props.url}>
+      <Out class="work-name" href={props.url}>
         {props.name}
-      </a>
+      </Out>
       <span class="work-by">
         {props.by}
         {props.license !== undefined && (
@@ -105,11 +116,11 @@ function Labs(props: { scope: ModelScope; models: readonly VoiceModelEntry[]; cr
         return (
           <article key={lab} class="lab">
             <h3>
-              <a href={extra?.url ?? models[0]!.labUrl}>{lab}</a>
+              <Out href={extra?.url ?? models[0]!.labUrl}>{lab}</Out>
             </h3>
             {extra?.people !== undefined && (
               <p class="lab-people">
-                {extra.people}.{extra.paper !== undefined && <a href={extra.paper}>Read the paper</a>}
+                {extra.people}.{extra.paper !== undefined && <Out href={extra.paper}>Read the paper</Out>}
               </p>
             )}
             <ul class="lab-models">
@@ -117,11 +128,11 @@ function Labs(props: { scope: ModelScope; models: readonly VoiceModelEntry[]; cr
                 <li key={m.id}>
                   <i class={`dot dot-${m.modality}`} aria-hidden="true" />
                   <span class="lab-model">
-                    <a href={m.modelUrl}>{m.name}</a>
+                    <Out href={m.modelUrl}>{m.name}</Out>
                     {m.demoUrl !== undefined && (
-                      <a class="lab-demo" href={m.demoUrl} aria-label={`Demo of ${m.name}`}>
+                      <Out class="lab-demo" href={m.demoUrl} aria-label={`Demo of ${m.name}`}>
                         Demo
-                      </a>
+                      </Out>
                     )}
                   </span>
                   <span class="lab-kind">{m.modality.toUpperCase()}</span>
@@ -232,9 +243,9 @@ export function CreditsPage(props: { models: readonly VoiceModelEntry[]; credits
         <p>
           Tell us and it will be fixed. The Nepali clip on the home page is <em>Voice by Sakhiya</em>, by Nikit Hamal.
         </p>
-        <a class="pill pill-ink" href={`${REPO_URL}/issues/new`}>
+        <Out class="pill pill-ink" href={`${REPO_URL}/issues/new`}>
           Report a credit
-        </a>
+        </Out>
       </div>
     </Page>
   );

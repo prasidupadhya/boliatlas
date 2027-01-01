@@ -1,7 +1,7 @@
-/** The keyboards page. Static: the keys are links and the device filter is radio buttons read by CSS. */
+/** The keyboards page. Static: the keys are links, and CSS reads the device filter's radio buttons. */
 import type { JSX } from "preact";
 import type { KeyboardEntry, Keyboards, KeyboardScript, Platform } from "../scripts/compile-keyboards.js";
-import { Page, ScrollTop } from "./pages.js";
+import { Out, Page, ScrollTop } from "./pages.js";
 import { formatDay, REPO_URL } from "./site.js";
 
 const DEVICES: readonly (readonly [Platform, string])[] = [
@@ -18,6 +18,14 @@ const DEVICE_NAME = new Map(DEVICES);
 function about(people: number): string {
   return people >= 1e6 ? `${(people / 1e6).toFixed(1)} million` : (Math.round(people / 1000) * 1000).toLocaleString("en-US");
 }
+
+/** A new device starts again from the first keyboard, in the page and in each row swiped sideways on a phone. */
+const BACK_TO_FIRST = `document.querySelector(".device-filter").addEventListener("change", (event) => {
+  for (const row of document.querySelectorAll(".kb-grid")) row.scrollTo({ left: 0, behavior: "instant" });
+  const first = document.querySelector(".kb-section");
+  const passed = event.currentTarget.getBoundingClientRect().bottom - first.getBoundingClientRect().top > 1;
+  if (passed) first.scrollIntoView({ behavior: "instant" });
+});`;
 
 function Letter(props: { script: KeyboardScript }): JSX.Element {
   return (
@@ -55,9 +63,9 @@ function Keyboard(props: { keyboard: KeyboardEntry }): JSX.Element {
           const label = l.label ?? l.on.map((p) => DEVICE_NAME.get(p)).join(", ");
           return (
             <li key={label}>
-              <a href={l.url} aria-label={`${k.name}: ${label}`}>
+              <Out href={l.url} aria-label={`${k.name}: ${label}`}>
                 {label}
-              </a>
+              </Out>
             </li>
           );
         })}
@@ -65,9 +73,9 @@ function Keyboard(props: { keyboard: KeyboardEntry }): JSX.Element {
       {(k.source ?? k.ads ?? k.extras ?? k.online) !== undefined && (
         <p class="kb-facts">
           {k.source !== undefined && (
-            <a href={k.source} aria-label={`Source code of ${k.name}`}>
+            <Out href={k.source} aria-label={`Source code of ${k.name}`}>
               Source code
-            </a>
+            </Out>
           )}
           {k.online && <span>Needs internet</span>}
           {k.ads && <span>Shows ads</span>}
@@ -155,17 +163,18 @@ export function KeyboardsPage(props: { data: Keyboards }): JSX.Element {
         keyboards={keyboards.filter((k) => k.script === undefined)}
       />
 
+      <script dangerouslySetInnerHTML={{ __html: BACK_TO_FIRST }} />
       <ScrollTop />
       <div class="credit-end kb-end">
         <div>
           <h2>Already on your device</h2>
           <p>
             iPhones come with{" "}
-            <a href="https://www.apple.com/ios/feature-availability/#quicktype-keyboard-language-support">
+            <Out href="https://www.apple.com/ios/feature-availability/#quicktype-keyboard-language-support">
               Nepali and Maithili keyboards
-            </a>
+            </Out>
             , and Windows with{" "}
-            <a href="https://learn.microsoft.com/en-us/globalization/windows-keyboard-layouts">a Nepali layout</a>. Turn
+            <Out href="https://learn.microsoft.com/en-us/globalization/windows-keyboard-layouts">a Nepali layout</Out>. Turn
             them on in the keyboard settings.
           </p>
         </div>
@@ -179,9 +188,9 @@ export function KeyboardsPage(props: { data: Keyboards }): JSX.Element {
         <div>
           <h2>Is a keyboard missing?</h2>
           <p>Send its link and it will be checked and added.</p>
-          <a class="pill pill-ink" href={`${REPO_URL}/issues/new`}>
+          <Out class="pill pill-ink" href={`${REPO_URL}/issues/new`}>
             Suggest a keyboard
-          </a>
+          </Out>
         </div>
       </div>
     </Page>

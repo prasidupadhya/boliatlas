@@ -327,7 +327,52 @@ main:focus,
 
 /* ───── Header ───── */
 .topbar {
+  position: relative;
+  z-index: 10;
   border-bottom: 1px solid var(--rule);
+  view-transition-name: topbar;
+}
+
+/* Between the atlas, keyboards and sources: the bar and name stay put while the page below fades over.
+   The atlas has its own controls in the bar, so they get a name of their own and never mix with the page links.
+   scripts/build.ts turns this on inside each page. */
+.wordmark {
+  view-transition-name: wordmark;
+}
+.topbar-end {
+  view-transition-name: atlas-controls;
+}
+.page .toplinks {
+  view-transition-name: page-links;
+}
+::view-transition {
+  background: var(--canvas);
+}
+::view-transition-old(root),
+::view-transition-old(*):only-child {
+  animation: page-out 130ms ease-out both;
+}
+::view-transition-new(*):only-child {
+  animation: bar-in 260ms ease-out 90ms both;
+}
+::view-transition-new(root) {
+  animation: page-in 340ms var(--ease) 70ms both;
+}
+@keyframes bar-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
 }
 .topbar-inner {
   display: flex;

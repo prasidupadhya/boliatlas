@@ -486,7 +486,6 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
   const tooltipRef = useRef<HTMLDivElement>(null);
   const mapWrapRef = useRef<HTMLDivElement>(null);
   const filterWrapRef = useRef<HTMLDivElement>(null);
-  const sourcesRef = useRef<HTMLElement>(null);
   const controllerRef = useRef<AudioController | null>(null);
   const onContribute: OnContribute = (lang, modality) => setContribute({ lang, modality });
 
@@ -552,13 +551,10 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
   useEffect(() => () => controllerRef.current?.stop(), []);
 
   useEffect(() => {
-    const el = sourcesRef.current;
-    if (el === null || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(([entry]) => {
-      setShowScrollTop(Boolean(entry?.isIntersecting));
-    }, { threshold: 0.05 });
-    observer.observe(el);
-    return () => observer.disconnect();
+    const onScroll = (): void => setShowScrollTop(window.scrollY > 60);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   function scrollToTop(): void {
@@ -1127,7 +1123,7 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
         </Homeland>
       </main>
 
-      <footer id="sources" class="sources" ref={sourcesRef}>
+      <footer id="sources" class="sources">
         <div class="shell">
           <h2>Sources &amp; Method</h2>
           <div class="sources-grid">
@@ -1135,17 +1131,24 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
               <h3>Data</h3>
               <ul>
                 <li>
-                  <a href="https://nsonepal.gov.np/">National Statistics Office</a>, Census 2021 mother tongues:{" "}
+                  <a href="https://nsonepal.gov.np/" rel="noopener" target="_blank">
+                    National Statistics Office
+                  </a>
+                  , Census 2021 mother tongues:{" "}
                   {atlas.officialCensusMotherTonguesCount} languages,{" "}
                   <span class="num">{atlas.nationalCensusPopulation2021.toLocaleString("en-US")}</span> people.
                 </li>
                 <li>
-                  <a href="https://data.humdata.org/dataset/nepal-languages">CLEAR Global / HDX</a>, language shares by
-                  district (CC BY-SA).
+                  <a href="https://data.humdata.org/dataset/nepal-languages" rel="noopener" target="_blank">
+                    CLEAR Global / HDX
+                  </a>
+                  , language shares by district (CC BY-SA).
                 </li>
                 <li>
-                  <a href="https://github.com/l3lackcurtains/nepali-geo-pro-max">nepali-geo-pro-max</a>, Nepal 2020
-                  official 77-district boundary (Chuche).
+                  <a href="https://github.com/l3lackcurtains/nepali-geo-pro-max" rel="noopener" target="_blank">
+                    nepali-geo-pro-max
+                  </a>
+                  , Nepal 2020 official 77-district boundary (Chuche).
                 </li>
               </ul>
             </div>
