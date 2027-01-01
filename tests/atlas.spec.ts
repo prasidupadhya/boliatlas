@@ -145,12 +145,22 @@ test("global open models increase national coverage", async ({ page }) => {
   await page.goto("/");
   const ttsStat = page.locator(".hero-stat-tts .hero-stat-val");
   await page.getByRole("button", { name: "Global Open" }).click();
-  await expect(page.locator(".headline-pct")).toHaveText("94.1%");
-  await expect(ttsStat).toHaveText("89.9%");
-  await expect(page.locator(".hero-stat-stt .hero-stat-val")).toHaveText("94.1%");
+  await expect(page.locator(".headline-pct")).toHaveText("95.8%");
+  await expect(ttsStat).toHaveText("91.7%");
+  await expect(page.locator(".hero-stat-stt .hero-stat-val")).toHaveText("95.8%");
   await expect(page.locator('a[href="https://huggingface.co/gentleman101/bhojpuri-f5-tts"]').first()).toBeVisible();
   await page.getByRole("button", { name: "Nepali Labs" }).click();
   await expect(ttsStat).toHaveText("78.2%");
+});
+
+test("Doteli has open models only in the global view", async ({ page }) => {
+  await page.goto("/doti");
+  const doteli = page.locator("li.lang", { has: page.getByText("Doteli", { exact: true }) });
+  await expect(doteli.getByRole("button", { name: /Add TTS for Doteli/ })).toBeVisible();
+  await page.getByRole("button", { name: "Global Open" }).click();
+  await expect(doteli.locator('a[href="https://huggingface.co/k2-fsa/OmniVoice"]')).toHaveText("Model");
+  await doteli.getByRole("button", { name: "Doteli Speech Recognition (verified)" }).click();
+  await expect(doteli.locator('a[href="https://huggingface.co/facebook/omniASR-LLM-7B"]')).toHaveText("Model page");
 });
 
 test("Enter selects a focused district", async ({ page }) => {
@@ -265,27 +275,27 @@ test("mother tongues precede verified voices, models popup opens in place, and s
   await page.locator("section.voices").scrollIntoViewIfNeeded();
   await expect(tts.locator(".pager-prev")).toHaveCount(0);
   await expect(tts.locator(".pager-next")).toBeVisible();
-  await expect(tts.locator(".voices-range")).toHaveText("1–6 of 44");
+  await expect(tts.locator(".voices-range")).toHaveText("1–6 of 46");
   await tts.locator(".pager-next").click();
   await expect(tts.locator(".pager-prev")).toBeVisible();
-  await expect(tts.locator(".voices-range")).toHaveText("7–12 of 44");
+  await expect(tts.locator(".voices-range")).toHaveText("7–12 of 46");
   for (let i = 0; i < 5; i++) await tts.locator(".pager-next").click();
-  await expect(tts.locator(".voices-range")).toHaveText("37–42 of 44");
+  await expect(tts.locator(".voices-range")).toHaveText("37–42 of 46");
   await page.waitForTimeout(240);
   const prevXMid = Math.round((await tts.locator(".pager-prev").boundingBox())!.x);
   await tts.locator(".pager-next").click();
-  await expect(tts.locator(".voices-range")).toHaveText("43–44 of 44");
+  await expect(tts.locator(".voices-range")).toHaveText("43–46 of 46");
   await expect(tts.locator(".pager-next")).toHaveCount(0);
   expect(Math.round((await tts.locator(".pager-prev").boundingBox())!.x)).toBe(prevXMid);
   for (let i = 0; i < 7; i++) await tts.locator(".pager-prev").click();
-  await expect(tts.locator(".voices-range")).toHaveText("1–6 of 44");
+  await expect(tts.locator(".voices-range")).toHaveText("1–6 of 46");
   await expect(tts.locator(".pager-prev")).toHaveCount(0);
   await expect(stt.locator(".pager-prev")).toHaveCount(0);
-  await expect(stt.locator(".voices-range")).toHaveText("1–6 of 51");
+  await expect(stt.locator(".voices-range")).toHaveText("1–6 of 52");
   await stt.locator(".pager-next").click();
   await expect(stt.locator(".pager-prev")).toBeVisible();
-  await expect(stt.locator(".voices-range")).toHaveText("7–12 of 51");
-  await expect(tts.locator(".voices-range")).toHaveText("1–6 of 44");
+  await expect(stt.locator(".voices-range")).toHaveText("7–12 of 52");
+  await expect(tts.locator(".voices-range")).toHaveText("1–6 of 46");
   await checkWidth(page);
 });
 
@@ -390,7 +400,7 @@ test("language rows switch between TTS and STT independently and prefill modalit
   await nepali.scrollIntoViewIfNeeded();
   await nepali.getByRole("button", { name: "Nepali Speech Recognition (verified)" }).click();
   await expect(nepali.getByRole("link", { name: "Shrota Tiny v9 live demo (opens in new tab)" })).toHaveAttribute("href", "https://nikithamal.github.io/asr/");
-  await expect(nepali.locator(".row-more .num")).toHaveText("13");
+  await expect(nepali.locator(".row-more .num")).toHaveText("17");
 
   // The map's modality resets every row to its default tab.
   await page.locator(".mode-switch").getByRole("button", { name: "STT" }).click();
@@ -421,7 +431,7 @@ test("dark room presents TTS and STT shelves with a modality-switching models di
   await expect(room.getByRole("heading", { name: "Text to Speech (TTS)" })).toBeVisible();
   await expect(room.getByRole("heading", { name: "Speech Recognition (STT)" })).toBeVisible();
   const stt = room.locator(".shelf-stt");
-  await expect(stt.locator(".shelf-meta")).toContainText("34 languages · 15 models · spoken by 77.9% of Nepal");
+  await expect(stt.locator(".shelf-meta")).toContainText("34 languages · 19 models · spoken by 77.9% of Nepal");
   const nepali = stt.locator("li.voice").first();
   await expect(nepali).toContainText("Shrota Tiny v9");
   await expect(nepali.locator('a[href="https://nikithamal.github.io/asr/"]')).toHaveText("Live demo");
@@ -434,13 +444,13 @@ test("dark room presents TTS and STT shelves with a modality-switching models di
   await expect(stt.locator("li.voice", { hasText: "Nepal Bhasa" })).toContainText("Newa & Nepali ASR");
   await expect(stt.locator("li.voice", { hasText: "Nepal Bhasa" }).locator('a[href="https://huggingface.co/ampixa/nepa-newa-tamang-translator"]')).toHaveText("Model page");
 
-  await nepali.getByRole("button", { name: "All 13 models" }).click();
+  await nepali.getByRole("button", { name: "All 17 models" }).click();
   const dialog = page.getByRole("dialog", { name: /Nepali/ });
-  await expect(dialog.getByRole("button", { name: "STT (13)" })).toHaveAttribute("aria-pressed", "true");
-  await expect(dialog.locator(".model-row")).toHaveCount(13);
+  await expect(dialog.getByRole("button", { name: "STT (17)" })).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog.locator(".model-row")).toHaveCount(17);
   await expect(dialog.locator(".model-row").first()).toContainText("Shrota Tiny v9");
-  await dialog.getByRole("button", { name: "TTS (15)" }).click();
-  await expect(dialog.getByRole("button", { name: "TTS (15)" })).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByRole("button", { name: "TTS (18)" }).click();
+  await expect(dialog.getByRole("button", { name: "TTS (18)" })).toHaveAttribute("aria-pressed", "true");
   await expect(dialog.locator(".model-row").first()).toContainText("Sakhiya");
   await checkWidth(page);
   await page.keyboard.press("Escape");

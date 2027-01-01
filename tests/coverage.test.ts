@@ -18,7 +18,7 @@ const bhojpuri: VoiceModelEntry = {
 test("national totals partition the union without double counting", () => {
   for (const [filter, counts, shares] of [
     ["nepal_lab", [35, 34, 34, 35], [0.7819618716924346, 0.7786156892103839, 0.7786156892103839, 0.7819618716924346]],
-    ["all", [44, 51, 44, 51], [0.8989592443271422, 0.9407781933275357, 0.8989592443271422, 0.9407781933275357]],
+    ["all", [46, 52, 46, 52], [0.9171316313920261, 0.9577205951685634, 0.9171316313920261, 0.9577205951685634]],
   ] as const) {
     const dual = computeDualNationalCoverage(atlas, filter);
     assert.deepEqual([dual.tts.coveredLanguageCount, dual.stt.coveredLanguageCount, dual.bothLanguageCount, dual.eitherLanguageCount], counts);
@@ -33,8 +33,8 @@ test("national totals partition the union without double counting", () => {
 test("omitting modality includes both kinds of Nepali models", () => {
   const tts = getModelsForLanguage(atlas.models, "nepa1254", "nepal_lab", "tts");
   const stt = getModelsForLanguage(atlas.models, "nepa1254", "nepal_lab", "stt");
-  assert.equal(tts.length, 15);
-  assert.equal(stt.length, 13);
+  assert.equal(tts.length, 18);
+  assert.equal(stt.length, 17);
   assert.deepEqual(getModelsForLanguage(atlas.models, "nepa1254", "nepal_lab"), [...tts, ...stt]);
   assert(!isModelInFilter(stt[0]!, "all", "tts"));
   assert(isModelInFilter(stt[0]!, "nepal_lab"));

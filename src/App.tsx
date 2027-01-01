@@ -773,8 +773,8 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
                     <div>
                       <dt>Global Open</dt>
                       <dd>
-                        Nepali Labs plus international open models: Meta MMS, AI4Bharat, Bodhan AI, OpenAI Whisper
-                        and ARTPARK-IISc.
+                        Nepali Labs plus international open models: Meta, OmniVoice, AI4Bharat, Bodhan AI,
+                        OpenAI Whisper, ARTPARK-IISc and more.
                       </dd>
                     </div>
                   </dl>
@@ -871,7 +871,7 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
           <p class="filter-note">
             {filter === "nepal_lab"
               ? "Nepali Labs: Sakhiya, Shrota, Ampixa, Naamche, HimalayaAI, KU ILPRL, AI Lab & more."
-              : "Global Open: Nepali Labs plus Meta MMS, AI4Bharat, Bodhan AI, OpenAI Whisper & ARTPARK-IISc."}
+              : "Global Open: Nepali Labs plus Meta, OmniVoice, AI4Bharat, Bodhan AI, OpenAI Whisper & more."}
           </p>
         </section>
 
