@@ -1,5 +1,6 @@
 import { expect, test as base, type Page } from "@playwright/test";
 import credits from "../data/credits.json" with { type: "json" };
+import keyboardData from "../data/keyboards.json" with { type: "json" };
 import models from "../data/models.json" with { type: "json" };
 import { formatDay, latestCheck } from "../src/site.js";
 
@@ -583,11 +584,49 @@ test("the credits page names and links every model, lab, dataset and tool", asyn
   await expect(page.locator(".headline-pct")).toHaveText("78.2%");
 });
 
+test("the keyboards page shows every keyboard with its picture and links", async ({ page }) => {
+  const { keyboards, scripts } = keyboardData;
+  await page.goto("/");
+  await checkWidth(page);
+  await page.getByRole("link", { name: "Keyboards", exact: true }).click();
+  await expect(page).toHaveURL(/\/keyboards$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Keyboards for Nepal’s languages");
+  await expect(page.locator("script")).toHaveCount(0);
+  await expect(page.locator(".kb")).toHaveCount(keyboards.length);
+  const hrefs = new Set(await page.locator(".kb a").evaluateAll(links => links.map(a => a.getAttribute("href"))));
+  for (const k of keyboards) for (const link of k.links) expect(hrefs).toContain(link.url);
+  const broken = await page.locator(".kb img").evaluateAll(async images => {
+    const failed: string[] = [];
+    for (const image of images as HTMLImageElement[]) {
+      image.loading = "eager";
+      await image.decode().catch(() => failed.push(image.src));
+    }
+    return failed;
+  });
+  expect(broken).toEqual([]);
+  await checkWidth(page);
+  const last = scripts.at(-1)!;
+  await page.getByRole("link", { name: last.name, exact: true }).click();
+  await expect(page.locator(`#${last.id} h2`)).toBeInViewport();
+});
+
+test("the device filter keeps only keyboards for that device", async ({ page }) => {
+  await page.goto("/keyboards");
+  for (const [label, id] of [["iPhone", "iphone"], ["Linux", "linux"], ["Web", "web"]] as const) {
+    await page.getByRole("radio", { name: label, exact: true }).check();
+    const expected = keyboardData.keyboards.filter(k => k.links.some(l => l.on.includes(id))).length;
+    await expect(page.locator(".kb:visible")).toHaveCount(expected);
+    for (const section of await page.locator(".kb-section").all()) expect(await section.locator(".kb:visible").count()).toBeGreaterThan(0);
+  }
+  await page.getByRole("radio", { name: "All devices" }).check();
+  await expect(page.locator(".kb:visible")).toHaveCount(keyboardData.keyboards.length);
+});
+
 test("missing pages, sitemap and robots are built", async ({ page, request }) => {
   await page.goto("/404.html");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page is silent");
   await checkWidth(page);
-  expect((await (await request.get("/sitemap.xml")).text()).match(/<loc>/g)).toHaveLength(79);
+  expect((await (await request.get("/sitemap.xml")).text()).match(/<loc>/g)).toHaveLength(80);
   expect(await (await request.get("/robots.txt")).text()).toContain("/sitemap.xml");
 });
 

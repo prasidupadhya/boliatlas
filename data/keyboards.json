@@ -1,0 +1,955 @@
+{
+  "checkedAt": "2027-01-01",
+  "scripts": [
+    {
+      "id": "devanagari",
+      "name": "Devanagari",
+      "note": "Nepali, typed in Roman letters that turn into Devanagari or on a Devanagari layout.",
+      "letter": "M45.2 47.9Q43.7 46.4 41.9 45.6Q40.1 44.8 37.8 44.8Q34.5 44.8 32.2 46.7Q29.8 48.7 29.8 52.6Q29.8 56.5 31.9 58.6Q34.1 60.7 37.5 60.7Q39 60.7 40.4 60.2Q41.8 59.8 42.8 58.9Q43.8 57.9 44.5 56.5Q45.2 55 45.2 53ZM53.9 76.3H45.1V64.7Q44 66.1 41.7 67.1Q39.4 68 36.4 68Q33.2 68 30.4 66.9Q27.6 65.9 25.4 63.9Q23.3 61.8 22 58.9Q20.7 56 20.7 52.1Q20.7 48.5 21.9 45.8Q23.1 43 25.2 41.2Q27.2 39.4 29.9 38.5Q32.6 37.6 35.5 37.6Q38.4 37.6 40.9 38.4Q43.4 39.3 45.1 41V30.6H17V23.7H83V30.6H53.9V41.6Q55.2 40 57.8 38.9Q60.4 37.9 63.8 37.9Q66.9 37.9 69.5 38.9Q72.2 39.8 74.1 41.6Q76.1 43.5 77.3 46.1Q78.4 48.8 78.4 52.2Q78.4 56 77.2 58.9Q75.9 61.8 73.7 63.6Q71.5 65.5 68.6 66.4Q65.7 67.3 62.4 67.3Q61.5 67.3 60.1 67.1Q58.8 67 58.2 66.8L59.2 59.8Q60.4 60 61.7 60Q64.8 60 67.1 58.1Q69.3 56.2 69.3 52.2Q69.3 48.8 67.4 47Q65.4 45.1 62 45.1Q58 45.1 55.9 47.5Q53.9 49.9 53.9 54.1Z"
+    },
+    {
+      "id": "nepal-lipi",
+      "name": "Nepal Lipi",
+      "languageId": "newa1246",
+      "note": "The script of Nepal Bhasa, also called Prachalit or Newa.",
+      "letter": "M17 27V20.3H83V27H52.9V35Q64.4 36.1 70.3 42.2Q76.2 48.3 76.2 57.7V79.7H68.6V57.9Q68.6 54 67 50.6Q65.5 47.2 62.1 44.9Q58.6 42.5 52.9 41.8V79.7H45.1V65.2Q40.8 67.2 36.1 67.2Q32.2 67.2 28.7 65.6Q25.1 64 23 60.7Q20.8 57.4 20.8 52.4Q20.8 46.7 24.1 42.9Q27.4 39.1 32.9 37.1Q38.4 35.2 45.1 34.9V27ZM28.1 52.6Q28.1 56.4 30.6 58.3Q33.2 60.1 37 60.1Q39.4 60.1 41.4 59.5Q43.5 58.9 45.1 57.7V41.6Q36.8 42 32.4 44.8Q28.1 47.7 28.1 52.6Z"
+    },
+    {
+      "id": "limbu",
+      "name": "Sirijunga",
+      "languageId": "limb1266",
+      "note": "The script of the Limbu, or Yakthung, language.",
+      "letter": "M23 80 24.7 72.5Q31.4 63.5 37.8 55.9Q44.2 48.3 51 41.4Q57.9 34.5 65.6 27.5H22.6L25.1 20H77.1L76.4 23.5Q71.1 28.4 65.4 34.6Q59.6 40.7 54 47.3Q48.4 54 43.5 60.4Q38.6 66.9 34.9 72.5H77.4L74.9 80Z"
+    },
+    {
+      "id": "kirat-rai",
+      "name": "Kirat Rai",
+      "languageId": "bant1281",
+      "note": "A script for Bantawa, one of the Rai languages.",
+      "letter": "M82.9 56.3Q82.9 60.2 81.2 64.3Q79.5 68.5 75.5 72.5Q71.5 76.4 64.4 80L59.9 73.7Q67.8 69.8 71.4 65.6Q75 61.3 75 56.7Q75 52.3 72 49.2Q69.1 46.1 63.9 44.5Q58.8 42.8 52.2 42.8Q38.8 42.8 31.9 47.4Q25 51.9 25 59.6Q25 63 26.7 65.6Q28.4 68.3 31.3 69.8Q34.2 71.3 37.9 71.3Q41.4 71.3 44.6 69.7Q47.9 68.1 49.9 64.8Q52 61.6 52 56.6Q52 54.5 52 50.6Q52 46.7 52 41.9Q51.9 37.2 51.9 32.4Q51.8 27.6 51.7 23.8L54.7 27.8H29.1Q26.4 27.8 24 27.9Q21.6 28.1 19.2 28.6V20H59.5Q59.5 27.2 59.6 34Q59.7 40.8 59.7 46.4Q59.8 52.1 59.8 56Q59.8 62.4 57.7 66.9Q55.7 71.3 52.5 74Q49.2 76.7 45.3 78Q41.5 79.2 37.7 79.2Q31.2 79.2 26.6 76.5Q22 73.9 19.5 69.4Q17.1 65 17.1 59.8Q17.1 53.3 19.8 48.6Q22.4 44 27.2 40.9Q32 37.8 38.4 36.4Q44.8 34.9 52.3 34.9Q60.9 34.9 67.8 37.4Q74.8 39.9 78.8 44.7Q82.9 49.5 82.9 56.3Z"
+    },
+    {
+      "id": "sunuwar",
+      "name": "Sunuwar",
+      "languageId": "sunw1242",
+      "note": "The Sunuwar language in its own script.",
+      "letter": "M36.7 79.4V44.4H25V37.8H36.7V20H44.1V37.8H70.1L71.9 42.6Q67.9 45.8 64.8 49.9Q61.7 54 60 58.2Q58.2 62.4 58.2 65.8Q58.2 69.6 60.2 71.4Q62.2 73.2 64.5 73.2Q66.6 73.2 67.9 71.8Q69.2 70.4 70 69.6L75 74.3Q73.6 76.3 71.1 78.2Q68.6 80 64.5 80Q58.6 80 54.7 76.3Q50.8 72.7 50.8 65.8Q50.8 60.1 53.7 54.6Q56.7 49 60.8 44.8L60.7 44.4H44.1V79.4Z"
+    },
+    {
+      "id": "tirhuta",
+      "name": "Tirhuta",
+      "languageId": "mait1250",
+      "note": "The Mithila script of Maithili.",
+      "letter": "M50.9 74.8Q48.6 70.1 44.5 66Q40.3 61.8 35 59Q29.7 56.1 23.9 55.4L20.8 48.1Q24.3 45.9 28.9 43.3Q33.6 40.7 39.2 38.6Q44.8 36.5 50.8 36V30.8H17V25.2H83V30.8H57V35.9Q61.1 36.1 64.9 37Q68.8 37.9 71.9 39.8Q74.9 41.7 76.7 44.6Q78.5 47.4 78.5 51.5Q78.5 54.1 77.5 56.6Q76.5 59 74.1 60.6Q71.7 62.2 67.7 62.2Q66.4 62.2 65.2 62.1Q64.1 62.1 63 61.8L63.4 56.1Q63.9 56.2 64.6 56.3Q65.3 56.3 66.2 56.3Q70 56.3 71.2 54.6Q72.4 53 72.4 50.9Q72.4 47.4 70.1 45.5Q67.8 43.5 64.2 42.7Q60.7 41.9 57 41.7V74.8ZM51.1 66.2Q51 64.8 50.9 63.2Q50.8 61.7 50.8 59.7V41.9Q45.8 42.3 41.5 43.9Q37.1 45.5 33.7 47.3Q30.3 49.1 28.2 50.6Q32.4 51.4 36.8 53.6Q41.3 55.8 45.1 59.1Q48.8 62.4 51.1 66.2Z"
+    },
+    {
+      "id": "tibetan",
+      "name": "Tibetan",
+      "note": "Sherpa, Tamang, Dolpo and Walungge can be written in this script.",
+      "letter": "M66.8 20 65.3 26.5V80L61.9 77.9Q61.9 70 61.8 63.6Q61.7 57.2 61.6 52Q61.4 46.7 61.1 42.3Q60.8 37.9 60.4 34.1Q60 30.2 59.5 26.5H52.3Q52.6 30.4 52.7 35.5Q52.8 40.6 52.8 46.8L49.4 45.3Q49.2 39.5 48.4 34.8Q47.6 30.2 46.4 26.5H42Q42 29.9 41.5 32.7Q41 35.4 39.8 37.6Q38.7 39.9 36.7 42.1L33.2 36.6Q34.9 35.2 36.1 33.7Q37.3 32.3 37.9 30.5Q38.6 28.8 38.6 26.5H34L35.5 20Z"
+    }
+  ],
+  "keyboards": [
+    {
+      "id": "neptype",
+      "pin": 1,
+      "script": "devanagari",
+      "name": "NepType",
+      "by": "Anup Dhakal",
+      "note": "Turns Roman typing into Nepali as you go and keeps English words in English. The Windows version is a preview.",
+      "links": [
+        {
+          "on": [
+            "iphone"
+          ],
+          "url": "https://apps.apple.com/app/id6829130224"
+        },
+        {
+          "on": [
+            "android"
+          ],
+          "url": "https://play.google.com/store/apps/details?id=app.neptype"
+        },
+        {
+          "on": [
+            "mac"
+          ],
+          "url": "https://neptype.com/download/"
+        },
+        {
+          "on": [
+            "windows"
+          ],
+          "url": "https://neptype.com/download/"
+        },
+        {
+          "on": [
+            "web"
+          ],
+          "url": "https://neptype.com/"
+        }
+      ],
+      "source": "https://github.com/anuphunt/nep-type"
+    },
+    {
+      "id": "kunjipati",
+      "script": "devanagari",
+      "name": "Kunjipati कुञ्जीपाटी",
+      "by": "Bhupesh Gurung",
+      "note": "Spell words the way they sound, with Nepali suggestions above the keys.",
+      "links": [
+        {
+          "on": [
+            "iphone"
+          ],
+          "url": "https://apps.apple.com/app/id6778465678"
+        },
+        {
+          "on": [
+            "android"
+          ],
+          "url": "https://play.google.com/store/apps/details?id=com.bhupesh.nepalikeyboard"
+        },
+        {
+          "on": [
+            "mac"
+          ],
+          "url": "https://apps.apple.com/app/id6778465678"
+        },
+        {
+          "on": [
+            "windows"
+          ],
+          "url": "https://github.com/mechya/nepali-typing-desktop/releases/latest"
+        },
+        {
+          "on": [
+            "linux"
+          ],
+          "url": "https://github.com/mechya/nepali-typing-desktop/releases/tag/linux-v1.1.1"
+        },
+        {
+          "on": [
+            "web"
+          ],
+          "url": "https://mechya.github.io/nepali-typing-desktop/"
+        }
+      ],
+      "extras": true
+    },
+    {
+      "id": "nepali-unicode",
+      "script": "devanagari",
+      "name": "Nepali Unicode Keyboard",
+      "by": "Chiranjeevi Pandey",
+      "note": "Romanized and traditional layouts, handwriting, and voice typing on Android.",
+      "links": [
+        {
+          "on": [
+            "iphone"
+          ],
+          "url": "https://apps.apple.com/app/id6831912584"
+        },
+        {
+          "on": [
+            "android"
+          ],
+          "url": "https://play.google.com/store/apps/details?id=io.github.thegbguy.nepalikeyboard"
+        },
+        {
+          "on": [
+            "mac"
+          ],
+          "url": "https://github.com/theGBguy/nepali-unicode-keyboard/releases?q=mac&expanded=true"
+        }
+      ],
+      "source": "https://github.com/theGBguy/nepali-unicode-keyboard"
+    },
+    {
+      "id": "hamro",
+      "pin": 2,
+      "script": "devanagari",
+      "name": "Hamro Nepali Keyboard",
+      "by": "Hamro Patro",
+      "note": "Roman to Nepali, Romanized and traditional layouts, with Nepali stickers. Over 10 million installs on Android.",
+      "links": [
+        {
+          "on": [
+            "iphone"
+          ],
+          "url": "https://apps.apple.com/app/id1276952753"
+        },
+        {
+          "on": [
+            "android"
+          ],
+          "url": "https://play.google.com/store/apps/details?id=com.hamrokeyboard"
+        }
+      ],
+      "ads": true
+    },
+    {
+      "id": "sajilo",
+      "script": "devanagari",
+      "name": "Sajilo Keyboard",
+      "by": "E. Kagajpatra",
+      "note": "Romanized, traditional, handwriting and voice typing in one keyboard, without ads.",
+      "links": [
+        {
+          "on": [
+            "iphone"
+          ],
+          "url": "https://apps.apple.com/app/id6852650309"
+        },
+        {
+          "on": [
+            "android"
+          ],
+          "url": "https://play.google.com/store/apps/details?id=com.avo.sajilokeyboard"
+        }
+      ]
+    },
+    {
+      "id": "akshar",
+      "script": "devanagari",
+      "name": "Akshar अक्षर",
+      "by": "Raj Sitaula and contributors",
+      "note": "Five Nepali layouts, swipe typing and a Bikram Sambat calendar, all offline. Still an early test version.",
+      "links": [
+        {
+          "on": [
+            "android"
+          ],
+          "url": "https://projectakshar.org/"
+        }
+      ],
+      "source": "https://github.com/Rajsitaula/akshar"
+    },
+    {
+      "id": "amit",
+      "script": "devanagari",
+      "name": "Amit Keyboard",
+      "by": "Amit Raj Dev",
+      "note": "English and Romanized Nepali in an app of about 58 KB. It has no internet permission and no ads.",
+      "links": [
+        {
+          "on": [
+            "android"
+          ],
+          "url": "https://github.com/Adwrells/amit-keyboard/releases/latest"
+        }
+      ],
+      "source": "https://github.com/Adwrells/amit-keyboard"
+    },
+    {
+      "id": "bolera",
+      "script": "devanagari",
+      "name": "Bolera",
+      "by": "DevKD",
+      "note": "Speak Nepali and it types for you, punctuation included. You can also type in Devanagari or Roman.",
+      "links": [
+        {
+          "on": [
+            "android"
+          ],
+          "url": "https://play.google.com/store/apps/details?id=com.bolera.nepali_voice_keyboard"
+        }
+      ]
+    },
+    {
+      "id": "desh",
+      "script": "devanagari",
+      "name": "Desh Nepali Keyboard",
+      "by": "Desh Global",
+      "note": "Type in Roman letters and pick from Nepali suggestions, with voice typing and themes.",
+      "links": [
+        {
+          "on": [
+            "android"
+          ],
+          "url": "https://play.google.com/store/apps/details?id=com.nepali.keyboard.for.android"
+        }
+      ],
+      "ads": true,
+      "extras": true
+    },
+    {
+      "id": "modern",
+      "script": "devanagari",
+      "name": "Modern Nepali Keyboard",
+      "by": "Hamro Camera",
+      "note": "Has the Preeti layout that trained typists know, plus Romanized and English.",
+      "links": [
+        {
+          "on": [
+            "android"
+          ],
+          "url": "https://play.google.com/store/apps/details?id=com.yd4011439.modern.nepali.keyboard"
+        }
+      ]
+    },
+    {
+      "id": "aaja",
+      "script": "devanagari",
+      "name": "Aaja Nepali Keyboard",
+      "by": "Manorath Dhakal",
+      "note": "Roman or traditional typing with offline suggestions and a Nepali to English dictionary.",
+      "links": [
+        {
+          "on": [
+            "iphone"
+          ],
+          "url": "https://apps.apple.com/app/id6798097448"
+        }
+      ]
+    },
+    {
+      "id": "samaya",
+      "script": "devanagari",
+      "name": "Samaya",
+      "by": "Ajaya Adhikari",
+      "note": "Romanized, full Nepali and English keyboards that learn the words you use.",
+      "links": [
+        {
+          "on": [
+            "iphone"
+          ],
+          "url": "https://apps.apple.com/app/id6830989079"
+        }
+      ]
+    },
+    {
+      "id": "shivakshar",
+      "script": "devanagari",
+      "name": "Shivakshar शिवाक्षर",
+      "by": "Sangam Gauli",
+      "note": "Roman and full Devanagari typing, with a Nepali spell checker in the app.",
+      "links": [
+        {
+          "on": [
+            "iphone"
+          ],
+          "url": "https://apps.apple.com/app/id6824863122"
+        }
+      ]
+    },
+    {
+      "id": "devanagari-keypad",
+      "script": "devanagari",
+      "name": "DevanagariKeyPad",
+      "by": "Rikesh Subedi",
+      "note": "Shows every letter in order. Tap a consonant and its vowel forms appear above the keys.",
+      "links": [
+        {
+          "on": [
+            "iphone"
+          ],
+          "url": "https://apps.apple.com/app/id6833083326"
+        }
+      ]
+    },
+    {
+      "id": "type-in-nepali",
+      "script": "devanagari",
+      "name": "Type in Nepali",
+      "by": "Moti Kharel",
+      "note": "Up to six Nepali suggestions for each Roman word, plus speech to text. Suggestions come from Google.",
+      "links": [
+        {
+          "on": [
+            "iphone"
+          ],
+          "url": "https://apps.apple.com/app/id936488852"
+        }
+      ],
+      "online": true
+    },
+    {
+      "id": "keyman-nepali",
+      "script": "devanagari",
+      "name": "Nepali MPP layouts",
+      "by": "Madan Puraskar Pustakalaya and Language Technology Kendra",
+      "note": "The standard Romanized and Traditional layouts, for every device through the free Keyman app.",
+      "links": [
+        {
+          "on": [
+            "iphone",
+            "android",
+            "mac",
+            "windows",
+            "linux"
+          ],
+          "url": "https://keyman.com/keyboards/nepali_mpp_romanized",
+          "label": "Romanized"
+        },
+        {
+          "on": [
+            "iphone",
+            "android",
+            "mac",
+            "windows",
+            "linux"
+          ],
+          "url": "https://keyman.com/keyboards/nepali_mpp_traditional",
+          "label": "Traditional"
+        },
+        {
+          "on": [
+            "web"
+          ],
+          "url": "https://keymanweb.com/#ne,Keyboard_nepali_mpp_traditional"
+        }
+      ],
+      "source": "https://github.com/keymanapp/keyboards",
+      "icon": "keyman"
+    },
+    {
+      "id": "lekhika",
+      "script": "devanagari",
+      "name": "Lekhika",
+      "by": "khumnath",
+      "note": "Roman to Nepali with suggestions and autocorrect, for Linux desktops that use Fcitx5.",
+      "links": [
+        {
+          "on": [
+            "linux"
+          ],
+          "url": "https://github.com/khumnath/fcitx5-lekhika/releases/latest"
+        }
+      ],
+      "source": "https://github.com/khumnath/fcitx5-lekhika"
+    },
+    {
+      "id": "google-linux",
+      "script": "devanagari",
+      "name": "Google Input Tools for Linux",
+      "by": "Niraj Pal",
+      "note": "Brings Google’s Nepali suggestions to every Linux app. It is not made by Google.",
+      "links": [
+        {
+          "on": [
+            "linux"
+          ],
+          "url": "https://palniraj.github.io/google-input-tools-linux/"
+        }
+      ],
+      "source": "https://github.com/palniraj/google-input-tools-linux",
+      "online": true
+    },
+    {
+      "id": "google-web",
+      "script": "devanagari",
+      "name": "Google Input Tools",
+      "by": "Google",
+      "note": "Type Nepali in the browser, with Romanized and Traditional keys on screen.",
+      "links": [
+        {
+          "on": [
+            "web"
+          ],
+          "url": "https://www.google.com/inputtools/try/"
+        }
+      ],
+      "online": true
+    },
+    {
+      "id": "nepalipi",
+      "script": "devanagari",
+      "name": "Nepalipi",
+      "by": "Nepalipi",
+      "note": "Roman to Nepali with live suggestions. Developers can add it to their own sites.",
+      "links": [
+        {
+          "on": [
+            "web"
+          ],
+          "url": "https://nepalipi.github.io/"
+        }
+      ],
+      "source": "https://github.com/Nepalipi/nepalipi"
+    },
+    {
+      "id": "callijatra",
+      "script": "nepal-lipi",
+      "name": "Nepal Lipi Keyboard for Android",
+      "by": "Callijatra",
+      "note": "Turns Roman letters into Nepal Lipi, and converts text between Devanagari and Nepal Lipi.",
+      "links": [
+        {
+          "on": [
+            "android"
+          ],
+          "url": "https://play.google.com/store/apps/details?id=com.paoneking.nepallipikeyboard"
+        }
+      ],
+      "source": "https://github.com/Paoneking/NewNepalLipiKeyboard"
+    },
+    {
+      "id": "nepal-lipi-ios",
+      "script": "nepal-lipi",
+      "name": "Nepal Lipi Keyboard for iPhone",
+      "by": "Suyogya Ratna Tamrakar",
+      "note": "Types Nepal Lipi directly, in any app on the phone.",
+      "links": [
+        {
+          "on": [
+            "iphone"
+          ],
+          "url": "https://apps.apple.com/app/id1539281394"
+        }
+      ]
+    },
+    {
+      "id": "type-newa",
+      "script": "nepal-lipi",
+      "name": "Type Newa",
+      "by": "Callijatra",
+      "note": "Turns Devanagari into Nepal Lipi or ornamental Ranjana, then shares it as a picture.",
+      "links": [
+        {
+          "on": [
+            "android"
+          ],
+          "url": "https://play.google.com/store/apps/details?id=com.paoneking.nepallipi_typenewa"
+        }
+      ]
+    },
+    {
+      "id": "keyman-newa",
+      "script": "nepal-lipi",
+      "name": "Newa layouts",
+      "by": "Ananda K. Maharjan and Santosh Pradhan",
+      "note": "Romanized and Traditional layouts for every device, through the free Keyman app.",
+      "links": [
+        {
+          "on": [
+            "iphone",
+            "android",
+            "mac",
+            "windows",
+            "linux"
+          ],
+          "url": "https://keyman.com/keyboards/newa_romanized",
+          "label": "Romanized"
+        },
+        {
+          "on": [
+            "iphone",
+            "android",
+            "mac",
+            "windows",
+            "linux"
+          ],
+          "url": "https://keyman.com/keyboards/newa_traditional",
+          "label": "Traditional"
+        },
+        {
+          "on": [
+            "web"
+          ],
+          "url": "https://keymanweb.com/#new-newa,Keyboard_newa_traditional"
+        }
+      ],
+      "source": "https://github.com/keymanapp/keyboards",
+      "icon": "keyman"
+    },
+    {
+      "id": "kirat",
+      "script": "limbu",
+      "name": "Kirat Keyboard",
+      "by": "Sanjaya Dulal",
+      "note": "Limbu, Nepali and English in one keyboard, made for Kirati languages.",
+      "links": [
+        {
+          "on": [
+            "iphone"
+          ],
+          "url": "https://apps.apple.com/app/id6755898112"
+        },
+        {
+          "on": [
+            "android"
+          ],
+          "url": "https://play.google.com/store/apps/details?id=com.codebundlesoy.customkeyboard"
+        }
+      ],
+      "ads": true
+    },
+    {
+      "id": "kirant-sirijunga",
+      "script": "limbu",
+      "name": "Kirant Sirijunga Keyboard",
+      "by": "Ani Sakthim",
+      "note": "Limbu, Nepali and English, with word suggestions that work offline.",
+      "links": [
+        {
+          "on": [
+            "android"
+          ],
+          "url": "https://play.google.com/store/apps/details?id=com.kirantkeyboard"
+        }
+      ],
+      "ads": true
+    },
+    {
+      "id": "sirijunga",
+      "script": "limbu",
+      "name": "Sirijunga Keyboard",
+      "by": "Jettyland",
+      "note": "The Limbu typewriter layout, with small Devanagari hints on the keys.",
+      "links": [
+        {
+          "on": [
+            "android"
+          ],
+          "url": "https://play.google.com/store/apps/details?id=com.jettyland.sirijungakeyboard"
+        }
+      ]
+    },
+    {
+      "id": "limbu-india",
+      "script": "limbu",
+      "name": "Limbu (India) Keyboard",
+      "by": "Sanchabir Subba",
+      "note": "Letters arranged the way Limbu is taught in Sikkim, with Roman to Limbu typing.",
+      "links": [
+        {
+          "on": [
+            "android"
+          ],
+          "url": "https://play.google.com/store/apps/details?id=com.sanchabirsubba.limbuindia"
+        }
+      ]
+    },
+    {
+      "id": "limbu-dictionary",
+      "script": "limbu",
+      "name": "Limbu Dictionary & Keyboard",
+      "by": "Ingsha Hang Subba",
+      "note": "A Limbu keyboard with an offline dictionary of 8,800 words in Limbu, English and Nepali.",
+      "links": [
+        {
+          "on": [
+            "android"
+          ],
+          "url": "https://github.com/ingsha09/Limbu-Dictionary-Keyboard/releases/latest"
+        }
+      ],
+      "source": "https://github.com/ingsha09/Limbu-Dictionary-Keyboard"
+    },
+    {
+      "id": "keyman-limbu",
+      "script": "limbu",
+      "name": "Limbu layouts",
+      "by": "SIL",
+      "note": "Phonetic and Typewriter layouts for every device, through the free Keyman app.",
+      "links": [
+        {
+          "on": [
+            "iphone",
+            "android",
+            "mac",
+            "windows",
+            "linux"
+          ],
+          "url": "https://keyman.com/keyboards/sil_limbu_phonetic",
+          "label": "Phonetic"
+        },
+        {
+          "on": [
+            "iphone",
+            "android",
+            "mac",
+            "windows",
+            "linux"
+          ],
+          "url": "https://keyman.com/keyboards/sil_limbu_typewriter",
+          "label": "Typewriter"
+        },
+        {
+          "on": [
+            "web"
+          ],
+          "url": "https://keymanweb.com/#lif-limb,Keyboard_sil_limbu_typewriter"
+        }
+      ],
+      "source": "https://github.com/keymanapp/keyboards",
+      "icon": "keyman"
+    },
+    {
+      "id": "keyman-kirat-rai",
+      "script": "kirat-rai",
+      "name": "Kirat Rai InScript",
+      "by": "Keyman",
+      "note": "The Kirat Rai letters on an InScript layout, for every device through the free Keyman app.",
+      "links": [
+        {
+          "on": [
+            "iphone",
+            "android",
+            "mac",
+            "windows",
+            "linux"
+          ],
+          "url": "https://keyman.com/keyboards/kirat_rai_inscript",
+          "label": "InScript"
+        },
+        {
+          "on": [
+            "web"
+          ],
+          "url": "https://keymanweb.com/#bap-krai,Keyboard_kirat_rai_inscript"
+        }
+      ],
+      "source": "https://github.com/keymanapp/keyboards",
+      "icon": "keyman"
+    },
+    {
+      "id": "sunuwar",
+      "script": "sunuwar",
+      "name": "Sunuwar Keyboard",
+      "by": "JamraPatel",
+      "note": "Types the Sunuwar script, and can send it as a picture to phones that cannot show it.",
+      "links": [
+        {
+          "on": [
+            "iphone"
+          ],
+          "url": "https://apps.apple.com/app/id6844120314"
+        },
+        {
+          "on": [
+            "android"
+          ],
+          "url": "https://play.google.com/store/apps/details?id=com.jamra_patel.sunuwarkeyboard"
+        }
+      ]
+    },
+    {
+      "id": "keyman-sunuwar",
+      "script": "sunuwar",
+      "name": "Sunuwar Phonetic",
+      "by": "Lorna Evans",
+      "note": "A phonetic layout for every device, through the free Keyman app.",
+      "links": [
+        {
+          "on": [
+            "iphone",
+            "android",
+            "mac",
+            "windows",
+            "linux"
+          ],
+          "url": "https://keyman.com/keyboards/sunuwar_phonetic",
+          "label": "Phonetic"
+        },
+        {
+          "on": [
+            "web"
+          ],
+          "url": "https://keymanweb.com/#suz-sunu,Keyboard_sunuwar_phonetic"
+        }
+      ],
+      "source": "https://github.com/keymanapp/keyboards",
+      "icon": "keyman"
+    },
+    {
+      "id": "keyman-tirhuta",
+      "script": "tirhuta",
+      "name": "Tirhuta",
+      "by": "Dinesharatna Prabhakara Siddhartha",
+      "note": "Maithili in Tirhuta on every device, through the free Keyman app.",
+      "links": [
+        {
+          "on": [
+            "iphone",
+            "android",
+            "mac",
+            "windows",
+            "linux"
+          ],
+          "url": "https://keyman.com/keyboards/tirhuta",
+          "label": "Tirhuta"
+        },
+        {
+          "on": [
+            "web"
+          ],
+          "url": "https://keymanweb.com/#mai-tirh,Keyboard_tirhuta"
+        }
+      ],
+      "source": "https://github.com/keymanapp/keyboards",
+      "icon": "keyman"
+    },
+    {
+      "id": "keyman-kaithi",
+      "script": "tirhuta",
+      "name": "Kaithi InScript",
+      "by": "Lorna Evans",
+      "note": "Bhojpuri and Maithili in the Kaithi script on every device, through the free Keyman app.",
+      "links": [
+        {
+          "on": [
+            "iphone",
+            "android",
+            "mac",
+            "windows",
+            "linux"
+          ],
+          "url": "https://keyman.com/keyboards/kaithi_inscript",
+          "label": "InScript"
+        },
+        {
+          "on": [
+            "web"
+          ],
+          "url": "https://keymanweb.com/#bho-kthi,Keyboard_kaithi_inscript"
+        }
+      ],
+      "source": "https://github.com/keymanapp/keyboards",
+      "icon": "keyman"
+    },
+    {
+      "id": "monlam",
+      "script": "tibetan",
+      "name": "Monlam Keyboard",
+      "by": "Lobsang Monlam",
+      "note": "Tibetan script with word suggestions and spelling correction.",
+      "links": [
+        {
+          "on": [
+            "iphone"
+          ],
+          "url": "https://apps.apple.com/app/id6736928098"
+        }
+      ]
+    },
+    {
+      "id": "tibetan-keyboard",
+      "script": "tibetan",
+      "name": "Tibetan Keyboard",
+      "by": "KharagEdition",
+      "note": "The full Tibetan syllabary with suggestions, in a small app.",
+      "links": [
+        {
+          "on": [
+            "android"
+          ],
+          "url": "https://play.google.com/store/apps/details?id=com.kharagedition.tibetankeyboard"
+        }
+      ],
+      "ads": true,
+      "extras": true
+    },
+    {
+      "id": "keyman-tibetan",
+      "script": "tibetan",
+      "name": "Tibetan Direct Input",
+      "by": "Keyman",
+      "note": "Lists Sherpa, Tamang, Dolpo and Walungge among its languages. For every device, through the free Keyman app.",
+      "links": [
+        {
+          "on": [
+            "iphone",
+            "android",
+            "mac",
+            "windows",
+            "linux"
+          ],
+          "url": "https://keyman.com/keyboards/tibetan_direct_input",
+          "label": "Direct Input"
+        },
+        {
+          "on": [
+            "web"
+          ],
+          "url": "https://keymanweb.com/#xsr-tibt,Keyboard_tibetan_direct_input"
+        }
+      ],
+      "source": "https://github.com/keymanapp/keyboards",
+      "icon": "keyman"
+    },
+    {
+      "id": "gboard",
+      "name": "Gboard",
+      "by": "Google",
+      "note": "Nepali, Maithili, Bhojpuri, Doteli, Eastern Tamang, Newari, Limbu, Sherpa, Awadhi, Magahi, Angika, Santali, Urdu and Tibetan.",
+      "links": [
+        {
+          "on": [
+            "android"
+          ],
+          "url": "https://play.google.com/store/apps/details?id=com.google.android.inputmethod.latin"
+        }
+      ]
+    },
+    {
+      "id": "swiftkey",
+      "name": "Microsoft SwiftKey",
+      "by": "Microsoft",
+      "note": "Nepali, Maithili, Bhojpuri, Doteli, Newar, Awadhi, Santali, Urdu and Tibetan.",
+      "links": [
+        {
+          "on": [
+            "android"
+          ],
+          "url": "https://play.google.com/store/apps/details?id=com.touchtype.swiftkey"
+        }
+      ],
+      "ads": true
+    },
+    {
+      "id": "indic",
+      "name": "Indic Keyboard",
+      "by": "Indic Keyboard project",
+      "note": "Nepali, Maithili, Bhojpuri, Santali and Urdu, including Kaithi and Ol Chiki letters.",
+      "links": [
+        {
+          "on": [
+            "android"
+          ],
+          "url": "https://play.google.com/store/apps/details?id=org.smc.inputmethod.indic"
+        }
+      ],
+      "source": "https://github.com/smc/indic-keyboard"
+    },
+    {
+      "id": "keyman-devanagari",
+      "name": "Devanagari layouts by SIL",
+      "by": "SIL",
+      "note": "One Devanagari keyboard tagged for 50 languages and varieties of Nepal, from Bahing and Bote to Yakkha and Yamphu.",
+      "links": [
+        {
+          "on": [
+            "iphone",
+            "android",
+            "mac",
+            "windows",
+            "linux"
+          ],
+          "url": "https://keyman.com/keyboards/sil_devanagari_romanized",
+          "label": "Romanized"
+        },
+        {
+          "on": [
+            "iphone",
+            "android",
+            "mac",
+            "windows",
+            "linux"
+          ],
+          "url": "https://keyman.com/keyboards/sil_devanagari_typewriter",
+          "label": "Typewriter"
+        },
+        {
+          "on": [
+            "web"
+          ],
+          "url": "https://keymanweb.com/#ne,Keyboard_sil_devanagari_romanized"
+        }
+      ],
+      "source": "https://github.com/keymanapp/keyboards",
+      "icon": "keyman"
+    }
+  ]
+}

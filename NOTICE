@@ -51,3 +51,12 @@ base models and tools is in data/credits.json and at /credits on the site:
    License: CC BY-SA 4.0. Changes: stars brighter than magnitude 6.5 and north of
    12° south, reduced to position, brightness and colour. This file stays under
    CC BY-SA 4.0.
+
+7. Keyboard Pictures and Icons (public/images/keyboards/)
+   Cropped from each maker's own store listing, website or repository, and used
+   only to identify the keyboard next to a link to it. They belong to their makers
+   and are not covered by the MIT License. Makers are listed in data/keyboards.json;
+   a maker can ask for a picture to be changed or removed by opening an issue.
+   The Keyman layouts were rendered with KeymanWeb (SIL, MIT).
+   The key letters are outlines from Mukta, Noto Sans Newa, Limbu, Sunuwar and
+   Tirhuta, Noto Serif Tibetan, and Kanchenjunga — SIL Open Font License 1.1.

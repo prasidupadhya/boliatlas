@@ -4,7 +4,14 @@ import type { Credits } from "../scripts/compile-credits.js";
 import { formatDay, latestCheck, REPO_URL } from "./site.js";
 import type { ModelScope, VoiceModelEntry } from "./types.js";
 
-function Page(props: { children: ComponentChildren; foot?: ComponentChildren }): JSX.Element {
+const NAV = [
+  ["/", "Atlas"],
+  ["/keyboards", "Keyboards"],
+  ["/credits", "Sources"],
+  [REPO_URL, "GitHub"],
+] as const;
+
+export function Page(props: { children: ComponentChildren; foot?: ComponentChildren; current?: string }): JSX.Element {
   return (
     <div class="atlas page">
       <a href="#main" class="skip-link">
@@ -19,8 +26,11 @@ function Page(props: { children: ComponentChildren; foot?: ComponentChildren }):
             </span>
           </a>
           <nav class="toplinks" aria-label="Site">
-            <a href="/">Atlas</a>
-            <a href={REPO_URL}>GitHub</a>
+            {NAV.map(([href, label]) => (
+              <a key={href} href={href} aria-current={href === props.current ? "page" : undefined}>
+                {label}
+              </a>
+            ))}
           </nav>
         </div>
       </header>
@@ -48,6 +58,17 @@ function Section(props: { id: string; title: string; note: string; children: Com
       </div>
       <div class="credit-body">{props.children}</div>
     </section>
+  );
+}
+
+/** An arrow back to the top that needs no script. */
+export function ScrollTop(): JSX.Element {
+  return (
+    <a class="scroll-top" href="#top" aria-label="Scroll back to top">
+      <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" />
+      </svg>
+    </a>
   );
 }
 
@@ -124,6 +145,7 @@ export function CreditsPage(props: { models: readonly VoiceModelEntry[]; credits
   const updated = latestCheck(models);
   return (
     <Page
+      current="/credits"
       foot={
         <>
           {" "}
@@ -204,11 +226,7 @@ export function CreditsPage(props: { models: readonly VoiceModelEntry[]; credits
         </ul>
       </Section>
 
-      <a class="scroll-top" href="#top" aria-label="Scroll back to top">
-        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-          <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" />
-        </svg>
-      </a>
+      <ScrollTop />
       <div class="credit-end">
         <h2>Is a credit missing or wrong?</h2>
         <p>

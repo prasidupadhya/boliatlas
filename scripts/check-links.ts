@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { compileCredits } from "./compile-credits.js";
 import { compileAtlasData } from "./compile-data.js";
+import { compileKeyboards } from "./compile-keyboards.js";
 
 async function checkUrl(url: string, attempt = 0): Promise<{ ok: boolean; detail: string }> {
   try {
@@ -44,11 +45,13 @@ const PATCHY = /\.gov\.np$/;
 
 const atlas = compileAtlasData();
 const credits = compileCredits(atlas.models);
+const { keyboards } = compileKeyboards(atlas);
 const urls = [
   ...new Set([
     ...atlas.models.flatMap((m) => [m.modelUrl, m.labUrl, ...(m.demoUrl ? [m.demoUrl] : [])]),
     ...Object.values(credits.labs).flatMap((l) => [l.url, l.paper].filter((u) => u !== undefined)),
     ...[...credits.data, ...credits.models, ...credits.datasets, ...credits.tools].map((w) => w.url),
+    ...keyboards.flatMap((k) => [...k.links.map((l) => l.url), ...(k.source ? [k.source] : [])]),
   ]),
 ];
 

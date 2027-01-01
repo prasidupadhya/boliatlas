@@ -7,6 +7,7 @@ import { resolve } from "node:path";
 import { after, test } from "node:test";
 import { compileAtlasData, VoiceModelSchema } from "../scripts/compile-data.js";
 import { compileCredits } from "../scripts/compile-credits.js";
+import { compileKeyboards } from "../scripts/compile-keyboards.js";
 import { compileMapBundle } from "../scripts/compile-map.js";
 import { scanForSecrets, validateAll, validateAudioSample } from "../scripts/validate.js";
 import type { AudioSample } from "../src/types.js";
@@ -103,4 +104,9 @@ test("nested build assets cannot contain tokens or private keys", () => {
 test("credits must point at labs and models that exist", () => {
   assert.throws(() => compileCredits(atlas.models.filter(model => model.lab !== "Naamche Labs")), /unknown lab: Naamche Labs/);
   assert.throws(() => compileCredits(atlas.models.filter(model => model.id !== "ampixa-sanoasr")), /unknown model: ampixa-sanoasr/);
+});
+
+test("a keyboard script must name a census language that exists", () => {
+  assert.throws(() => compileKeyboards({ ...atlas, languages: atlas.languages.filter(language => language.id !== "limb1266") }),
+    /limbu names an unknown language: limb1266/);
 });

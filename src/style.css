@@ -376,6 +376,20 @@ main:focus,
 .toplinks a:hover {
   color: var(--ink);
 }
+.keyboards-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 0;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.keyboards-link:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .filter-wrap {
   position: relative;
   display: inline-flex;
@@ -2822,6 +2836,28 @@ button.hero-stat:hover {
   .wordmark-sub {
     display: none;
   }
+  .topbar-end {
+    gap: 8px;
+  }
+  .topbar .glide-tab {
+    padding: 0 9px;
+  }
+  .keyboards-link {
+    position: relative;
+    flex: none;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--rule-strong);
+    border-radius: 50%;
+  }
+  .keyboards-link span {
+    position: absolute;
+    width: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
   .glide-tab {
     padding: 0 11px;
     font-size: 12px;
@@ -3183,5 +3219,31 @@ button.hero-stat:hover {
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+  }
+}
+
+/* The smallest phones: everything in the header stays on one line. */
+@media (max-width: 374px) {
+  .topbar-inner,
+  .topbar-end,
+  .filter-wrap {
+    gap: 4px;
+  }
+  .wordmark {
+    font-size: 15px;
+  }
+  .topbar .glide-tab {
+    padding: 0 6px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 340px) {
+  .topbar .glide-tab {
+    padding: 0 4px;
+  }
+  .filter-help,
+  .keyboards-link {
+    width: 28px;
+    height: 28px;
   }
 }

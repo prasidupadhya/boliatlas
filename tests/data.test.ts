@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import aliases from "../data/district-aliases.json" with { type: "json" };
 import { compileAtlasData } from "../scripts/compile-data.js";
+import { compileKeyboards, PLATFORMS } from "../scripts/compile-keyboards.js";
 import { compileMapBundle } from "../scripts/compile-map.js";
 import { validateAll } from "../scripts/validate.js";
 import { computeDistrictCoverage, formatPct, getVerifiedLanguageSet } from "../src/coverage.js";
@@ -50,4 +51,17 @@ test("Kathmandu shares and district coverage match the census fixtures", () => {
   for (const [slug, value] of Object.entries({ doti: "10.0%", parsa: "11.5%", jajarkot: "99.8%" })) {
     assert.equal(formatPct(computeDistrictCoverage(districts.get(slug)!, covered).proportion), value);
   }
+});
+
+test("every script has a keyboard for every device, and the Keyman layouts come last", () => {
+  const { scripts, keyboards } = compileKeyboards(atlas);
+  assert.equal(scripts.length, 7);
+  for (const id of [...scripts.map(script => script.id), undefined]) {
+    const group = keyboards.filter(keyboard => keyboard.script === id);
+    for (const platform of PLATFORMS) assert(group.some(keyboard => keyboard.on.includes(platform)), `${id ?? "many"}: ${platform}`);
+    const keyman = group.map(keyboard => keyboard.icon === "keyman-icon");
+    assert.deepEqual(keyman, [...keyman].sort(), id);
+  }
+  assert.deepEqual(keyboards.filter(keyboard => keyboard.script === "devanagari").slice(0, 2).map(keyboard => keyboard.id), ["neptype", "hamro"]);
+  assert.equal(Math.round(scripts.find(script => script.id === "nepal-lipi")!.speakers!), 862954);
 });

@@ -446,6 +446,12 @@ const CopyIcon = (): JSX.Element => (
     <path d="M3.5 10.5H3a1.5 1.5 0 0 1-1.5-1.5V3A1.5 1.5 0 0 1 3 1.5h6A1.5 1.5 0 0 1 10.5 3v.5" />
   </Icon>
 );
+const KeyboardIcon = (): JSX.Element => (
+  <Icon size={18}>
+    <rect x="1.25" y="3.5" width="13.5" height="9" rx="2" />
+    <path d="M4.25 6.4h.01M6.75 6.4h.01M9.25 6.4h.01M11.75 6.4h.01M5.25 9.6h5.5" />
+  </Icon>
+);
 const InfoIcon = (): JSX.Element => (
   <Icon size={14}>
     <circle cx="8" cy="8" r="6" />
@@ -781,6 +787,10 @@ export function App({ atlas, map, initialDistrictSlug, siteUrl }: AppProps): JSX
                 </div>
               )}
             </div>
+            <a class="keyboards-link" href="/keyboards">
+              <KeyboardIcon />
+              <span>Keyboards</span>
+            </a>
             <nav class="toplinks" aria-label="Site">
               <a href="/credits">Sources</a>
               <a href={REPO_URL} rel="noopener" target="_blank">

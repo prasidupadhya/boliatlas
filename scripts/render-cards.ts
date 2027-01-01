@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { Resvg } from "@resvg/resvg-js";
 import { buildLanguageLookup, computeDistrictCoverage, computeNationalCoverage, formatPct, getVerifiedLanguageSet } from "../src/coverage.js";
 import type { AtlasBundle, MapBundle } from "../src/types.js";
+import type { Keyboards } from "./compile-keyboards.js";
 
 const PAPER = "#F4F2EC";
 const STONE = "#DDD9CE";
@@ -55,9 +56,7 @@ function renderMapPanel(
   return `<g transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${scale.toFixed(4)})">${paths.join("")}${highlightRing}</g>`;
 }
 
-export function renderCards(atlas: AtlasBundle, map: MapBundle, dist: string): void {
-  const output = resolve(dist, "og");
-  mkdirSync(output, { recursive: true });
+function cardFont(): { fontFiles: string[]; loadSystemFonts: boolean } {
   const fonts = resolve(import.meta.dirname, "../public/fonts");
   const fontFiles = existsSync(fonts)
     ? readdirSync(fonts)
@@ -69,7 +68,13 @@ export function renderCards(atlas: AtlasBundle, map: MapBundle, dist: string): v
     ...["Arial", "Arial Bold"].map((name) => `/System/Library/Fonts/Supplemental/${name}.ttf`),
     ...["DejaVuSans", "DejaVuSans-Bold"].map((name) => `/usr/share/fonts/truetype/dejavu/${name}.ttf`),
   ].filter((file) => existsSync(file));
-  const font = { fontFiles: [...fontFiles, ...fallback], loadSystemFonts: fallback.length < 2 };
+  return { fontFiles: [...fontFiles, ...fallback], loadSystemFonts: fallback.length < 2 };
+}
+
+export function renderCards(atlas: AtlasBundle, map: MapBundle, dist: string): void {
+  const output = resolve(dist, "og");
+  mkdirSync(output, { recursive: true });
+  const font = cardFont();
 
   const national = computeNationalCoverage(atlas, "nepal_lab").proportion;
   const covered = getVerifiedLanguageSet(atlas.models, "nepal_lab");
@@ -111,4 +116,31 @@ export function renderCards(atlas: AtlasBundle, map: MapBundle, dist: string): v
     checkCard(png, slug);
     writeFileSync(resolve(output, `${slug}.png`), png);
   }
+}
+
+/** The share card of the keyboards page: one key per script, then a space bar. */
+export function renderKeyboardsCard({ scripts, keyboards }: Keyboards, dist: string): void {
+  const gap = 14;
+  const size = (1088 - gap * (scripts.length - 1)) / scripts.length;
+  const cap = (x: number, y: number, w: number, h: number): string =>
+    `<rect x="${x}" y="${y + 9}" width="${w}" height="${h}" rx="18" fill="#C4BDAC"/>` +
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="18" fill="#FFFFFF" stroke="#D3CDBF" stroke-width="1.5"/>`;
+  const keys = scripts.map((s, i) => {
+    const x = 56 + i * (size + gap);
+    return `${cap(x, 300, size, size)}<path d="${s.letter}" transform="translate(${x + size * 0.08} ${300 + size * 0.07}) scale(${(size * 0.84) / 100})"/>`;
+  });
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630">
+    <rect width="1200" height="630" fill="${PAPER}"/>
+    <g fill="#111110" font-family="Plus Jakarta Sans, Helvetica Neue, Arial, DejaVu Sans, sans-serif">
+      <text x="56" y="76" font-size="32" font-weight="700">BoliAtlas</text>
+      <text x="53" y="180" font-size="62" font-weight="700">Keyboards for Nepal’s languages</text>
+      <text x="56" y="236" font-size="30" fill="#5A5852">${keyboards.length} keyboards, ${scripts.length} scripts, for phones, computers and the web</text>
+      ${keys.join("")}
+      ${cap(56 + 1.5 * (size + gap), 300 + size + 30, 4 * size + 3 * gap, 68)}
+      <text x="600" y="${300 + size + 73}" text-anchor="middle" font-size="25">boliatlas.vercel.app/keyboards</text>
+    </g>
+  </svg>`;
+  const png = new Resvg(svg, { font: cardFont() }).render().asPng();
+  checkCard(png, "keyboards");
+  writeFileSync(resolve(dist, "og/keyboards.png"), png);
 }

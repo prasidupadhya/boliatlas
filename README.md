@@ -26,6 +26,10 @@ npm run check:links
 
 Add a verified TTS or STT entry to `data/models.json` and open a pull request. Run `npm run build && npm test` to validate.
 
+## Add a keyboard
+
+[boliatlas.vercel.app/keyboards](https://boliatlas.vercel.app/keyboards) lists keyboards for Nepal's languages. Add an entry to `data/keyboards.json`, with a 720 by 540 picture of its keys at `public/images/keyboards/<id>.webp` and a 96 by 96 icon at `<id>-icon.webp`.
+
 ## Sources and credits
 
 Every lab, author, dataset, base model, typeface and tool is credited at [boliatlas.vercel.app/credits](https://boliatlas.vercel.app/credits). Labs and models come from `data/models.json`; everything else is in `data/credits.json`.

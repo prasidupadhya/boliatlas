@@ -9,12 +9,14 @@ import { h } from "preact";
 import render from "preact-render-to-string";
 import { App } from "../src/App.js";
 import { buildLanguageLookup, computeDistrictCoverage, computeNationalCoverage, formatPct, getVerifiedLanguageSet } from "../src/coverage.js";
+import { KeyboardsPage } from "../src/keyboards-page.js";
 import { CreditsPage, NotFoundPage } from "../src/pages.js";
 import { latestCheck } from "../src/site.js";
 import { compileCredits } from "./compile-credits.js";
 import { compileAtlasData } from "./compile-data.js";
+import { compileKeyboards } from "./compile-keyboards.js";
 import { compileMapBundle } from "./compile-map.js";
-import { checkCard, escapeMarkup, renderCards } from "./render-cards.js";
+import { checkCard, escapeMarkup, renderCards, renderKeyboardsCard } from "./render-cards.js";
 import { scanForSecrets, validateAll } from "./validate.js";
 
 const root = resolve(import.meta.dirname, "..");
@@ -27,6 +29,7 @@ const token = process.env.CF_WEB_ANALYTICS_TOKEN?.trim();
 const beacon = token ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon="${escapeMarkup(JSON.stringify({ token }))}"></script>` : "";
 const atlas = compileAtlasData();
 const credits = compileCredits(atlas.models);
+const keyboards = compileKeyboards(atlas);
 const map = await compileMapBundle();
 const generated = resolve(root, "src/generated");
 mkdirSync(generated, { recursive: true });
@@ -63,6 +66,7 @@ const css = (name: string) => bundle.outputFiles.find(file => basename(file.path
 const style = css("style");
 const pagesStyle = css("pages");
 renderCards(atlas, map, dist);
+renderKeyboardsCard(keyboards, dist);
 
 const national = computeNationalCoverage(atlas, "nepal_lab");
 const covered = getVerifiedLanguageSet(atlas.models, "nepal_lab");
@@ -128,6 +132,15 @@ writeFileSync(resolve(dist, "credits/index.html"), document({
   head: pagesHead,
   body: render(h(CreditsPage, { models: atlas.models, credits })),
 }));
+mkdirSync(resolve(dist, "keyboards"));
+writeFileSync(resolve(dist, "keyboards/index.html"), document({
+  title: "Keyboards for Nepal's languages · BoliAtlas",
+  description: `${keyboards.keyboards.length} keyboards for Nepali, Nepal Bhasa, Limbu, Bantawa, Sunuwar, Maithili and more, on iPhone, Android, Mac, Windows, Linux and the web.`,
+  canonical: `${siteUrl}/keyboards`,
+  image: `${siteUrl}/og/keyboards.png`,
+  head: pagesHead,
+  body: render(h(KeyboardsPage, { data: keyboards })),
+}));
 writeFileSync(resolve(dist, "404.html"), document({
   title: "Page not found · BoliAtlas",
   description: "There is no page at this address.",
@@ -136,7 +149,7 @@ writeFileSync(resolve(dist, "404.html"), document({
   head: `<meta name="robots" content="noindex">${pagesHead}`,
   body: render(h(NotFoundPage, {})),
 }));
-const routes = ["/", "/credits", ...atlas.districts.map(district => `/${district.slug}`)];
+const routes = ["/", "/keyboards", "/credits", ...atlas.districts.map(district => `/${district.slug}`)];
 writeFileSync(resolve(dist, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${routes.map(route => `<url><loc>${siteUrl}${route}</loc><lastmod>${latestCheck(atlas.models)}</lastmod></url>`).join("\n")}
@@ -145,8 +158,8 @@ ${routes.map(route => `<url><loc>${siteUrl}${route}</loc><lastmod>${latestCheck(
 writeFileSync(resolve(dist, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`);
 
 const files = readdirSync(dist, { recursive: true, encoding: "utf8" });
-assert.equal(files.filter(file => file.endsWith(".html")).length, 80);
-assert.equal(files.filter(file => /^og[/\\].+\.png$/.test(file)).length, 78);
+assert.equal(files.filter(file => file.endsWith(".html")).length, 81);
+assert.equal(files.filter(file => /^og[/\\].+\.png$/.test(file)).length, 79);
 assert.equal(titles.size, 78);
 assert.equal(images.size, 78);
 scanForSecrets(dist);
