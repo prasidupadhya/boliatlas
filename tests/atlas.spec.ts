@@ -652,7 +652,7 @@ test("the device filter keeps only keyboards for that device", async ({ page }) 
   await expect(page.locator(".kb:visible")).toHaveCount(keyboardData.keyboards.length);
 });
 
-test("a new device goes back to the first keyboard", async ({ page }) => {
+test("a new device glides back up to the first keyboard", async ({ page }) => {
   await page.goto("/keyboards");
   const first = page.locator(".kb-section").first();
   const top = () => first.evaluate(el => Math.round(el.getBoundingClientRect().top));
@@ -663,9 +663,14 @@ test("a new device goes back to the first keyboard", async ({ page }) => {
   await row.evaluate(el => el.scrollTo({ left: 600, behavior: "instant" }));
   await page.locator(".kb-section").nth(3).evaluate(el => el.scrollIntoView({ behavior: "instant" }));
   expect(await top()).toBeLessThan(0);
-  await page.getByRole("radio", { name: "Android", exact: true }).check();
-  const filter = await page.locator(".device-filter").evaluate(el => Math.round(el.getBoundingClientRect().bottom));
-  expect(Math.abs(await top() - filter)).toBeLessThanOrEqual(4);
+  const started = await page.locator("#on-android").evaluate(el => {
+    (el as HTMLInputElement).click();
+    return Math.round(document.querySelector(".kb-section")!.getBoundingClientRect().top);
+  });
+  expect(started).toBeLessThan(0);
+  const gap = () => page.evaluate(() =>
+    Math.abs(document.querySelector(".kb-section")!.getBoundingClientRect().top - document.querySelector(".device-filter")!.getBoundingClientRect().bottom));
+  await expect.poll(gap).toBeLessThanOrEqual(4);
   expect(await row.evaluate(el => el.scrollLeft)).toBe(0);
   await expect(first.locator(".kb:visible").first()).toBeInViewport();
 });

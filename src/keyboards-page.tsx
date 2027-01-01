@@ -19,12 +19,12 @@ function about(people: number): string {
   return people >= 1e6 ? `${(people / 1e6).toFixed(1)} million` : (Math.round(people / 1000) * 1000).toLocaleString("en-US");
 }
 
-/** A new device starts again from the first keyboard, in the page and in each row swiped sideways on a phone. */
+/** A new device glides back up to the first keyboard, and each row swiped sideways on a phone starts over. */
 const BACK_TO_FIRST = `document.querySelector(".device-filter").addEventListener("change", (event) => {
   for (const row of document.querySelectorAll(".kb-grid")) row.scrollTo({ left: 0, behavior: "instant" });
   const first = document.querySelector(".kb-section");
   const passed = event.currentTarget.getBoundingClientRect().bottom - first.getBoundingClientRect().top > 1;
-  if (passed) first.scrollIntoView({ behavior: "instant" });
+  if (passed) first.scrollIntoView();
 });`;
 
 function Letter(props: { script: KeyboardScript }): JSX.Element {
