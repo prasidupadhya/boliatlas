@@ -104,7 +104,7 @@ function Group(props: { id: string; title: string; note: string; keyboards: read
 }
 
 export function KeyboardsPage(props: { data: Keyboards }): JSX.Element {
-  const { checkedAt, scripts, keyboards } = props.data;
+  const { checkedAt, scripts, keyboards, tools } = props.data;
   return (
     <Page
       current="/keyboards"
@@ -130,6 +130,9 @@ export function KeyboardsPage(props: { data: Keyboards }): JSX.Element {
           ))}
           <a class="key key-space" href="#many">
             <span>Many languages in one keyboard</span>
+          </a>
+          <a class="key key-space key-tools" href="#tools">
+            <span>Fonts and converters</span>
           </a>
         </nav>
       </div>
@@ -161,6 +164,12 @@ export function KeyboardsPage(props: { data: Keyboards }): JSX.Element {
         title="Many languages"
         note="One install that covers several of Nepal’s languages."
         keyboards={keyboards.filter((k) => k.script === undefined)}
+      />
+      <Group
+        id="tools"
+        title="Fonts and converters"
+        note="Not keyboards, but useful with one. They show text in another script, or turn it into one."
+        keyboards={tools}
       />
 
       <script dangerouslySetInnerHTML={{ __html: BACK_TO_FIRST }} />

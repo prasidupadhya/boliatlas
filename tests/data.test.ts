@@ -54,7 +54,7 @@ test("Kathmandu shares and district coverage match the census fixtures", () => {
 });
 
 test("every script has a keyboard for every device, and the Keyman layouts come last", () => {
-  const { scripts, keyboards } = compileKeyboards(atlas);
+  const { scripts, keyboards, tools } = compileKeyboards(atlas);
   assert.equal(scripts.length, 7);
   for (const id of [...scripts.map(script => script.id), undefined]) {
     const group = keyboards.filter(keyboard => keyboard.script === id);
@@ -63,5 +63,6 @@ test("every script has a keyboard for every device, and the Keyman layouts come 
     assert.deepEqual(keyman, [...keyman].sort(), id);
   }
   assert.deepEqual(keyboards.filter(keyboard => keyboard.script === "devanagari").slice(0, 2).map(keyboard => keyboard.id), ["neptype", "hamro"]);
+  assert(tools.some(tool => tool.id === "typewarp") && tools.every(tool => tool.script === undefined));
   assert.equal(Math.round(scripts.find(script => script.id === "nepal-lipi")!.speakers!), 862954);
 });

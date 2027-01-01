@@ -139,7 +139,7 @@ writeFileSync(resolve(dist, "credits/index.html"), document({
 mkdirSync(resolve(dist, "keyboards"));
 writeFileSync(resolve(dist, "keyboards/index.html"), document({
   title: "Keyboards for Nepal's languages · BoliAtlas",
-  description: `${keyboards.keyboards.length} keyboards for Nepali, Nepal Bhasa, Limbu, Bantawa, Sunuwar, Maithili and more, on iPhone, Android, Mac, Windows, Linux and the web.`,
+  description: `${keyboards.keyboards.length} keyboards for Nepali, Nepal Bhasa, Limbu, Bantawa, Sunuwar, Maithili and more, on iPhone, Android, Mac, Windows, Linux and the web, plus fonts and converters.`,
   canonical: `${siteUrl}/keyboards`,
   image: `${siteUrl}/og/keyboards.png`,
   head: pagesHead,

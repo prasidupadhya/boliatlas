@@ -268,6 +268,12 @@
   aspect-ratio: auto;
   min-height: 60px;
   padding: 0 16px;
+  text-align: center;
+  text-wrap: balance;
+  white-space: normal;
+}
+.key-tools {
+  flex-basis: calc((100% - 6 * 12px) / 7 * 2 + 12px);
 }
 
 .device-filter {
@@ -457,9 +463,14 @@
     font-size: 12px;
   }
   .key-space {
-    flex-basis: 78%;
-    min-height: 50px;
+    flex-basis: calc(58% - 8px);
+    min-height: 56px;
+    padding-inline: 10px;
     font-size: 13px;
+    line-height: 1.35;
+  }
+  .key-tools {
+    flex-basis: 42%;
   }
   .device-filter legend {
     position: absolute;

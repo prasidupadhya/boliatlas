@@ -23,11 +23,9 @@ const Script = z
   })
   .strict();
 
-const Keyboard = z
+const Tool = z
   .object({
     id,
-    /** Missing when one keyboard covers many of Nepal's languages. */
-    script: id.optional(),
     name: text,
     by: text,
     note: text,
@@ -42,8 +40,11 @@ const Keyboard = z
   })
   .strict();
 
+/** The script is missing when one keyboard covers many of Nepal's languages. */
+const Keyboard = Tool.extend({ script: id.optional() });
+
 const KeyboardsSchema = z
-  .object({ checkedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), scripts: z.array(Script).nonempty(), keyboards: z.array(Keyboard).nonempty() })
+  .object({ checkedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), scripts: z.array(Script).nonempty(), keyboards: z.array(Keyboard).nonempty(), tools: z.array(Tool).nonempty() })
   .strict();
 
 export type KeyboardScript = Omit<z.infer<typeof Script>, "languageId"> & { speakers: number | null };
@@ -52,6 +53,8 @@ export interface Keyboards {
   checkedAt: string;
   scripts: readonly KeyboardScript[];
   keyboards: readonly KeyboardEntry[];
+  /** Fonts and converters: they help write a script, but you do not type with them in other apps. */
+  tools: readonly KeyboardEntry[];
 }
 
 /** Reads data/keyboards.json, checks every picture is present, and sorts: pinned, then most devices, then the layouts that need the Keyman app. */
@@ -63,7 +66,7 @@ export function compileKeyboards(atlas: AtlasBundle, rootDir = ROOT): Keyboards 
   const used = new Set<string>();
   const seen = new Set<string>();
 
-  const keyboards = raw.keyboards.map((k): KeyboardEntry => {
+  const compile = (k: z.infer<typeof Keyboard>): KeyboardEntry => {
     if (seen.has(k.id)) throw new Error(`Duplicate keyboard: ${k.id}`);
     seen.add(k.id);
     if (k.script !== undefined && !scripts.has(k.script)) throw new Error(`${k.id} names an unknown script: ${k.script}`);
@@ -74,7 +77,9 @@ export function compileKeyboards(atlas: AtlasBundle, rootDir = ROOT): Keyboards 
     used.add(`${k.id}.webp`).add(`${icon}.webp`);
     const on = new Set(k.links.flatMap((l) => l.on));
     return { ...k, icon: hasIcon ? icon : null, on: PLATFORMS.filter((p) => on.has(p)) };
-  });
+  };
+  const keyboards = raw.keyboards.map(compile);
+  const tools = raw.tools.map(compile);
   for (const file of readdirSync(pictures)) {
     if (!used.has(file)) throw new Error(`Unused keyboard picture: ${file}`);
   }
@@ -86,6 +91,7 @@ export function compileKeyboards(atlas: AtlasBundle, rootDir = ROOT): Keyboards 
   return {
     checkedAt: raw.checkedAt,
     keyboards,
+    tools,
     scripts: raw.scripts.map(({ languageId, ...s }) => {
       const share = languageId === undefined ? null : shares.get(languageId);
       if (share === undefined) throw new Error(`${s.id} names an unknown language: ${languageId}`);

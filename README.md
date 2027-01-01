@@ -28,7 +28,7 @@ Add a verified TTS or STT entry to `data/models.json` and open a pull request. R
 
 ## Add a keyboard
 
-[boliatlas.vercel.app/keyboards](https://boliatlas.vercel.app/keyboards) lists keyboards for Nepal's languages. Add an entry to `data/keyboards.json`, with a 720 by 540 picture of its keys at `public/images/keyboards/<id>.webp` and a 96 by 96 icon at `<id>-icon.webp`.
+[boliatlas.vercel.app/keyboards](https://boliatlas.vercel.app/keyboards) lists keyboards for Nepal's languages, and the fonts and converters that help write them. Add an entry to `keyboards` or `tools` in `data/keyboards.json`, with a 720 by 540 picture of its keys at `public/images/keyboards/<id>.webp` and a 96 by 96 icon at `<id>-icon.webp`.
 
 ## Sources and credits
 

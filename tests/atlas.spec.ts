@@ -329,10 +329,11 @@ test("map modality switcher recolors districts and legend", async ({ page }) => 
   await expect.poll(async () => { const [r, , b] = await rgb(page, "panchthar"); return b - r; }).toBeGreaterThan(40);
   expect((await page.locator(".map-foot").boundingBox())!.height).toBe(legendHeight);
 
-  // Global Open: Mahottari (STT 98.1% vs TTS 87.2%) leans blue in Both mode.
+  // Global Open: Sarlahi (STT 99.1% vs TTS 40.0%) leans blue in Both mode.
   await modes.getByRole("button", { name: "Both" }).click();
   await page.getByRole("button", { name: "Global Open" }).click();
-  await expect.poll(async () => { const [r, , b] = await rgb(page, "mahottari"); return b - r; }).toBeGreaterThan(40);
+  await expect(page.locator('path[data-district-slug="sarlahi"]')).toHaveAttribute("aria-label", "Sarlahi: TTS 40.0% · STT 99.1% covered");
+  await expect.poll(async () => { const [r, , b] = await rgb(page, "sarlahi"); return b - r; }).toBeGreaterThan(40);
   await checkWidth(page);
 });
 
@@ -616,7 +617,8 @@ test("the credits page names and links every model, lab, dataset and tool", asyn
 });
 
 test("the keyboards page shows every keyboard with its picture and links", async ({ page }) => {
-  const { keyboards, scripts } = keyboardData;
+  const { scripts } = keyboardData;
+  const keyboards = [...keyboardData.keyboards, ...keyboardData.tools];
   await page.goto("/");
   await checkWidth(page);
   await page.getByRole("link", { name: "Keyboards", exact: true }).click();
@@ -638,18 +640,22 @@ test("the keyboards page shows every keyboard with its picture and links", async
   const last = scripts.at(-1)!;
   await page.getByRole("link", { name: last.name, exact: true }).click();
   await expect(page.locator(`#${last.id} h2`)).toBeInViewport();
+  await page.getByRole("link", { name: "Fonts and converters", exact: true }).click();
+  await expect(page.locator("#tools h2")).toBeInViewport();
+  await expect(page.locator("#tools .kb")).toHaveCount(keyboardData.tools.length);
 });
 
 test("the device filter keeps only keyboards for that device", async ({ page }) => {
+  const listed = [...keyboardData.keyboards, ...keyboardData.tools];
   await page.goto("/keyboards");
   for (const [label, id] of [["iPhone", "iphone"], ["Linux", "linux"], ["Web", "web"]] as const) {
     await page.getByRole("radio", { name: label, exact: true }).check();
-    const expected = keyboardData.keyboards.filter(k => k.links.some(l => l.on.includes(id))).length;
+    const expected = listed.filter(k => k.links.some(l => l.on.includes(id))).length;
     await expect(page.locator(".kb:visible")).toHaveCount(expected);
     for (const section of await page.locator(".kb-section").all()) expect(await section.locator(".kb:visible").count()).toBeGreaterThan(0);
   }
   await page.getByRole("radio", { name: "All devices" }).check();
-  await expect(page.locator(".kb:visible")).toHaveCount(keyboardData.keyboards.length);
+  await expect(page.locator(".kb:visible")).toHaveCount(listed.length);
 });
 
 test("a new device glides back up to the first keyboard", async ({ page }) => {

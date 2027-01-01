@@ -54,7 +54,7 @@ base models and tools is in data/credits.json and at /credits on the site:
 
 7. Keyboard Pictures and Icons (public/images/keyboards/)
    Cropped from each maker's own store listing, website or repository, and used
-   only to identify the keyboard next to a link to it. They belong to their makers
+   only to identify the keyboard, font or converter next to a link to it. They belong to their makers
    and are not covered by the MIT License. Makers are listed in data/keyboards.json;
    a maker can ask for a picture to be changed or removed by opening an issue.
    The Keyman layouts were rendered with KeymanWeb (SIL, MIT).

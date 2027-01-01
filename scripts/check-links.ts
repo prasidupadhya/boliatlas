@@ -45,13 +45,13 @@ const PATCHY = /\.gov\.np$/;
 
 const atlas = compileAtlasData();
 const credits = compileCredits(atlas.models);
-const { keyboards } = compileKeyboards(atlas);
+const { keyboards, tools } = compileKeyboards(atlas);
 const urls = [
   ...new Set([
     ...atlas.models.flatMap((m) => [m.modelUrl, m.labUrl, ...(m.demoUrl ? [m.demoUrl] : [])]),
     ...Object.values(credits.labs).flatMap((l) => [l.url, l.paper].filter((u) => u !== undefined)),
     ...[...credits.data, ...credits.models, ...credits.datasets, ...credits.tools].map((w) => w.url),
-    ...keyboards.flatMap((k) => [...k.links.map((l) => l.url), ...(k.source ? [k.source] : [])]),
+    ...[...keyboards, ...tools].flatMap((k) => [...k.links.map((l) => l.url), ...(k.source ? [k.source] : [])]),
   ]),
 ];
 

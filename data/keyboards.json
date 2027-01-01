@@ -469,6 +469,128 @@
       "source": "https://github.com/Nepalipi/nepalipi"
     },
     {
+      "id": "transliterationlm",
+      "script": "devanagari",
+      "name": "TransliterationLM",
+      "by": "Nikit Hamal",
+      "note": "Type Roman and get Nepali in any app, with a model that runs on your own device. It also fixes spelling.",
+      "links": [
+        {
+          "on": [
+            "android"
+          ],
+          "url": "https://github.com/NikitHamal/transliteration/releases/tag/v1.0.0"
+        },
+        {
+          "on": [
+            "mac"
+          ],
+          "url": "https://github.com/NikitHamal/transliteration/releases/tag/v1.0.0"
+        },
+        {
+          "on": [
+            "windows"
+          ],
+          "url": "https://github.com/NikitHamal/transliteration/releases/tag/v1.0.0"
+        },
+        {
+          "on": [
+            "linux"
+          ],
+          "url": "https://github.com/NikitHamal/transliteration/releases/tag/v1.0.0"
+        },
+        {
+          "on": [
+            "web"
+          ],
+          "url": "https://nikithamal.github.io/transliteration/"
+        }
+      ],
+      "source": "https://github.com/NikitHamal/transliteration"
+    },
+    {
+      "id": "shuddhatype",
+      "script": "devanagari",
+      "name": "ShuddhaType शुद्धटाइप",
+      "by": "Subham Belbase",
+      "note": "Roman to Nepali in any Windows app or browser, with a Nepal Academy spell checker and a Preeti converter.",
+      "links": [
+        {
+          "on": [
+            "windows"
+          ],
+          "url": "https://apps.microsoft.com/detail/9n1q6j0w5mnp"
+        },
+        {
+          "on": [
+            "web"
+          ],
+          "url": "https://shuddhatype.space/studio"
+        },
+        {
+          "on": [
+            "web"
+          ],
+          "url": "https://shuddhatype.space/download",
+          "label": "Browser extension"
+        }
+      ]
+    },
+    {
+      "id": "sajilo-mac",
+      "script": "devanagari",
+      "name": "Sajilo for Mac",
+      "by": "Dilip Gurung",
+      "note": "Type the way it sounds in any Mac app. It learns the words you pick. Needs macOS 14 or newer.",
+      "links": [
+        {
+          "on": [
+            "mac"
+          ],
+          "url": "https://sajilotypingformac.com/"
+        }
+      ],
+      "source": "https://github.com/dilipgurung/sajilo"
+    },
+    {
+      "id": "lekh-patro",
+      "script": "devanagari",
+      "name": "Lekh Patro",
+      "by": "Bimesh Poudel",
+      "note": "Type Nepali without changing your keyboard, then copy it anywhere. Also has a Nepali calendar and translation.",
+      "links": [
+        {
+          "on": [
+            "android"
+          ],
+          "url": "https://play.google.com/store/apps/details?id=np.com.bimeshpoudel.lekh"
+        },
+        {
+          "on": [
+            "web"
+          ],
+          "url": "https://lekh-gamma.vercel.app/"
+        }
+      ],
+      "source": "https://github.com/Amunet98/lekh"
+    },
+    {
+      "id": "kagaj",
+      "script": "devanagari",
+      "name": "Kagaj कागज",
+      "by": "Bibhuti Poudyal",
+      "note": "A plain notepad that turns Roman typing into Nepali, without ads or sign-in.",
+      "links": [
+        {
+          "on": [
+            "web"
+          ],
+          "url": "https://kagaj.bibhuti.me/"
+        }
+      ],
+      "source": "https://github.com/bibhuticoder/kagaj"
+    },
+    {
       "id": "callijatra",
       "script": "nepal-lipi",
       "name": "Nepal Lipi Keyboard for Android",
@@ -496,21 +618,6 @@
             "iphone"
           ],
           "url": "https://apps.apple.com/app/id1539281394"
-        }
-      ]
-    },
-    {
-      "id": "type-newa",
-      "script": "nepal-lipi",
-      "name": "Type Newa",
-      "by": "Callijatra",
-      "note": "Turns Devanagari into Nepal Lipi or ornamental Ranjana, then shares it as a picture.",
-      "links": [
-        {
-          "on": [
-            "android"
-          ],
-          "url": "https://play.google.com/store/apps/details?id=com.paoneking.nepallipi_typenewa"
         }
       ]
     },
@@ -552,6 +659,21 @@
       ],
       "source": "https://github.com/keymanapp/keyboards",
       "icon": "keyman"
+    },
+    {
+      "id": "callijatra-web",
+      "script": "nepal-lipi",
+      "name": "Transliteration Keyboard",
+      "by": "Callijatra",
+      "note": "Type in English letters and pick the Nepal Lipi or Devanagari word, or press the keys on screen.",
+      "links": [
+        {
+          "on": [
+            "web"
+          ],
+          "url": "https://callijatra.org.np/tools/transliterate/"
+        }
+      ]
     },
     {
       "id": "kirat",
@@ -950,6 +1072,147 @@
       ],
       "source": "https://github.com/keymanapp/keyboards",
       "icon": "keyman"
+    }
+  ],
+  "tools": [
+    {
+      "id": "typewarp",
+      "name": "Typewarp",
+      "by": "Twilight",
+      "note": "A font that draws Roman letters as Nepali. The text underneath stays Roman, so copying it gives Roman back.",
+      "links": [
+        {
+          "on": [
+            "web"
+          ],
+          "url": "https://twlite.github.io/typewarp/",
+          "label": "Try it"
+        },
+        {
+          "on": [
+            "mac",
+            "windows",
+            "linux",
+            "web"
+          ],
+          "url": "https://twlite.github.io/typewarp/use/",
+          "label": "Get the font"
+        }
+      ],
+      "source": "https://github.com/twlite/typewarp"
+    },
+    {
+      "id": "nithya-ranjana",
+      "name": "Nithya Ranjana",
+      "by": "Ek Type and Callijatra",
+      "note": "A free font that shows Devanagari or Nepal Lipi text in ornamental Ranjana.",
+      "links": [
+        {
+          "on": [
+            "web"
+          ],
+          "url": "https://callijatra.org.np/nithya-ranjana-webfont1/",
+          "label": "Try it"
+        },
+        {
+          "on": [
+            "mac",
+            "windows",
+            "linux",
+            "web"
+          ],
+          "url": "https://github.com/EkType/Nithya-Ranjana",
+          "label": "Get the font"
+        }
+      ]
+    },
+    {
+      "id": "nepal-lipi-converter",
+      "name": "Nepal Lipi Converter",
+      "by": "Callijatra",
+      "note": "Turns Devanagari text into Nepal Lipi and back, with a chart of the letters.",
+      "links": [
+        {
+          "on": [
+            "web"
+          ],
+          "url": "https://callijatra.org.np/tools/converter/"
+        }
+      ],
+      "icon": "callijatra-web"
+    },
+    {
+      "id": "type-newa",
+      "name": "Type Newa",
+      "by": "Callijatra",
+      "note": "Turns Devanagari into Nepal Lipi or ornamental Ranjana, then shares it as a picture.",
+      "links": [
+        {
+          "on": [
+            "android"
+          ],
+          "url": "https://play.google.com/store/apps/details?id=com.paoneking.nepallipi_typenewa"
+        }
+      ]
+    },
+    {
+      "id": "nepal-lipi-ranjana",
+      "name": "Nepal Lipi - Ranjana Lipi",
+      "by": "Suyogya Ratna Tamrakar",
+      "note": "Type in Devanagari, see it in Nepal Lipi or Ranjana, and share it as a picture.",
+      "links": [
+        {
+          "on": [
+            "iphone"
+          ],
+          "url": "https://apps.apple.com/app/id1458885224"
+        }
+      ]
+    },
+    {
+      "id": "aksharamukha",
+      "name": "Aksharamukha",
+      "by": "Vinodh Rajan",
+      "note": "Converts text between more than 100 scripts, with Nepal Lipi, Ranjana, Limbu, Tirhuta, Kaithi and Tibetan among them.",
+      "links": [
+        {
+          "on": [
+            "web"
+          ],
+          "url": "https://www.aksharamukha.com/converter"
+        }
+      ],
+      "source": "https://github.com/virtualvinodh/aksharamukha"
+    },
+    {
+      "id": "mithila-lipi",
+      "name": "Mithila-Lipi",
+      "by": "Ashish Kumar",
+      "note": "Turns Maithili written in Devanagari into Tirhuta.",
+      "links": [
+        {
+          "on": [
+            "web"
+          ],
+          "url": "https://mithila-lipi.netlify.app/"
+        }
+      ],
+      "source": "https://github.com/ashish-jha-73/Mithila-Lipi"
+    },
+    {
+      "id": "akshar-pdf",
+      "name": "akshar PDF converter",
+      "by": "Prasanna Gautam",
+      "note": "Turns PDFs and text in old fonts such as Preeti and Kantipur into normal Nepali text, inside your browser.",
+      "links": [
+        {
+          "on": [
+            "web"
+          ],
+          "url": "https://nextdoorhacker.com/akshar/"
+        }
+      ],
+      "source": "https://github.com/prasincs/akshar"
     }
   ]
 }
