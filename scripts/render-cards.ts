@@ -133,7 +133,7 @@ export function renderKeyboardsCard({ scripts, keyboards }: Keyboards, dist: str
     <rect width="1200" height="630" fill="${PAPER}"/>
     <g fill="#111110" font-family="Plus Jakarta Sans, Helvetica Neue, Arial, DejaVu Sans, sans-serif">
       <text x="56" y="76" font-size="32" font-weight="700">BoliAtlas</text>
-      <text x="53" y="180" font-size="62" font-weight="700">Keyboards for Nepal’s languages</text>
+      <text x="53" y="178" font-size="56" font-weight="700">Keyboards for Nepal’s languages</text>
       <text x="56" y="236" font-size="30" fill="#5A5852">${keyboards.length} keyboards, ${scripts.length} scripts, for phones, computers and the web</text>
       ${keys.join("")}
       ${cap(56 + 1.5 * (size + gap), 300 + size + 30, 4 * size + 3 * gap, 68)}
